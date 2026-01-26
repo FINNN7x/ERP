@@ -62,8 +62,11 @@ import {
   StickyNote,
   UserCog,
   Wrench,
-  Plug
+  Plug,
+  Copy,
+  Check
 } from 'lucide-react';
+
 import IntegrationsView from './Integraciones';
 import ToolsApp, { 
   EanGeneratorView, 
@@ -189,11 +192,348 @@ const Toast = ({ message, type = 'success', onClose, darkMode }) => {
     );
 };
 
+// --- Widgets Funcionales ---
+
+const EanGeneratorWidget = ({ darkMode }) => {
+    const [type, setType] = useState(13); 
+    const [currentEan, setCurrentEan] = useState('');
+    const [copied, setCopied] = useState(false);
+
+    const generate = (e) => {
+        e.stopPropagation();
+        const generateDigit = () => Math.floor(Math.random() * 10);
+        const calculateCheckDigit = (digits) => {
+            let sum = 0;
+            for (let i = 0; i < digits.length; i++) {
+                let weight = (digits.length === 12) ? (i % 2 === 0 ? 1 : 3) : (i % 2 === 0 ? 3 : 1);
+                sum += digits[i] * weight;
+            }
+            return (10 - (sum % 10)) % 10;
+        };
+        const length = type === 13 ? 12 : 7;
+        const digits = Array.from({ length }, generateDigit);
+        const check = calculateCheckDigit(digits);
+        setCurrentEan(digits.join('') + check);
+        setCopied(false);
+    };
+
+    const handleCopy = (e) => {
+        e.stopPropagation();
+        if (currentEan) {
+            navigator.clipboard.writeText(currentEan);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        }
+    };
+
+    return (
+        <div className={`p-6 rounded-2xl h-full flex flex-col relative border border-transparent overflow-hidden ${darkMode ? 'bg-zinc-800/50 hover:bg-zinc-800/80 text-white' : 'bg-zinc-50 hover:bg-zinc-100 text-neutral-800'}`}>
+            <h3 className="text-lg font-bold mb-4 relative z-10">Generar Nuevo Código</h3>
+            
+            <div className="flex gap-2 mb-4 justify-center relative z-10">
+                <button onClick={(e) => { e.stopPropagation(); setType(13); }} className={`px-4 py-2 rounded-lg border transition-all flex-1 text-sm ${type === 13 ? 'bg-zinc-600 text-white border-zinc-600' : darkMode ? 'bg-neutral-900 border-neutral-700 text-neutral-400' : 'bg-white border-neutral-200 text-neutral-600'}`}>EAN-13</button>
+                <button onClick={(e) => { e.stopPropagation(); setType(8); }} className={`px-4 py-2 rounded-lg border transition-all flex-1 text-sm ${type === 8 ? 'bg-zinc-600 text-white border-zinc-600' : darkMode ? 'bg-neutral-900 border-neutral-700 text-neutral-400' : 'bg-white border-neutral-200 text-neutral-600'}`}>EAN-8</button>
+            </div>
+
+            <div className={`rounded-xl p-4 text-center border mb-4 relative z-10 ${darkMode ? 'bg-neutral-900 border-neutral-700' : 'bg-white border-neutral-200'}`}>
+                {currentEan ? (
+                    <>
+                        <div className="text-[10px] text-neutral-500 mb-1 font-mono tracking-wider uppercase">Generado</div>
+                        <div className="text-xl font-bold font-mono tracking-widest break-all">{currentEan}</div>
+                    </>
+                ) : (
+                    <div className="text-neutral-500 py-2 opacity-50 text-sm">Listo para generar</div>
+                )}
+            </div>
+
+            <div className="flex gap-3 mt-auto relative z-10">
+                <button onClick={generate} className="flex-1 py-2 bg-zinc-700 text-white font-bold rounded-xl hover:bg-zinc-600 transition-colors flex items-center justify-center gap-2 text-sm">
+                    <RefreshCw size={16}/> Generar
+                </button>
+                <button onClick={handleCopy} disabled={!currentEan} className={`px-4 py-2 font-medium rounded-xl border transition-colors flex items-center justify-center gap-2 ${darkMode ? 'border-neutral-600 hover:bg-neutral-700 text-white' : 'border-neutral-300 hover:bg-neutral-50 text-neutral-700'}`}>
+                    {copied ? <Check size={16}/> : <Copy size={16}/>}
+                </button>
+            </div>
+
+            {/* Fondo Decorativo */}
+            <div className="absolute -right-6 -bottom-6 opacity-5 transform rotate-12 transition-transform duration-500 pointer-events-none">
+                <Barcode size={120} />
+            </div>
+        </div>
+    );
+};
+
+const CalculatorWidget = ({ darkMode }) => {
+    const [baseCost, setBaseCost] = useState('');
+    const [salePrice, setSalePrice] = useState('');
+    const [fixedCosts, setFixedCosts] = useState([{ id: 1, name: "Envío", value: "" }]);
+    const [percentageCosts, setPercentageCosts] = useState([{ id: 1, name: "IVA", value: "21" }]);
+    
+    const updateRow = (setter, list, id, field, val) => setter(list.map(i => i.id === id ? { ...i, [field]: val } : i));
+    const addRow = (setter, list) => setter([...list, { id: Date.now(), name: "", value: "" }]);
+    const removeRow = (setter, list, id) => setter(list.filter(i => i.id !== id));
+
+    const results = useMemo(() => {
+        const cost = parseFloat(baseCost) || 0;
+        const price = parseFloat(salePrice) || 0;
+        const totalFixed = fixedCosts.reduce((acc, i) => acc + (parseFloat(i.value) || 0), 0);
+        const totalPercent = percentageCosts.reduce((acc, i) => acc + (price * ((parseFloat(i.value) || 0) / 100)), 0);
+        const totalExpenses = cost + totalFixed + totalPercent;
+        const profit = price - totalExpenses;
+        const margin = price > 0 ? (profit / price) * 100 : 0;
+        return { profit, margin };
+    }, [baseCost, salePrice, fixedCosts, percentageCosts]);
+
+    const inputClass = `w-full px-3 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-sm ${darkMode ? 'bg-neutral-900 border-neutral-700 text-white' : 'bg-white border-neutral-200'}`;
+
+    return (
+        <div className={`p-6 rounded-2xl h-full flex flex-col relative border border-transparent overflow-hidden ${darkMode ? 'bg-emerald-900/10 hover:bg-emerald-900/20 text-white' : 'bg-emerald-50 hover:bg-emerald-100 text-neutral-800'}`}>
+            <div className="flex-1 relative z-10 pr-1 pb-16">
+                <h4 className="text-lg font-bold mb-3">Datos del Producto</h4>
+                
+                <div className="grid grid-cols-2 gap-3 mb-3">
+                    <div>
+                        <label className="block text-xs font-medium mb-1 opacity-70">Costo Base</label>
+                        <input type="number" className={inputClass} value={baseCost} onChange={e => setBaseCost(e.target.value)} placeholder="0.00" onClick={e => e.stopPropagation()}/>
+                    </div>
+                    <div>
+                        <label className="block text-xs font-medium mb-1 opacity-70">Precio Venta</label>
+                        <input type="number" className={`${inputClass} font-bold text-emerald-500`} value={salePrice} onChange={e => setSalePrice(e.target.value)} placeholder="0.00" onClick={e => e.stopPropagation()}/>
+                    </div>
+                </div>
+
+                <div className="space-y-3">
+                    <div className="border-t pt-2 dark:border-neutral-700">
+                        <div className="flex justify-between items-center mb-1"><span className="text-xs font-bold opacity-70">Gastos Fijos</span><button onClick={(e) => {e.stopPropagation(); addRow(setFixedCosts, fixedCosts)}} className="text-[10px] text-emerald-600 hover:underline">+ Agregar</button></div>
+                        {fixedCosts.map(c => (
+                            <div key={c.id} className="flex gap-2 mb-2">
+                                <input placeholder="Nombre" className={inputClass} value={c.name} onChange={e => updateRow(setFixedCosts, fixedCosts, c.id, 'name', e.target.value)} onClick={e => e.stopPropagation()}/>
+                                <input type="number" placeholder="0.00" className={`w-20 ${inputClass} text-right`} value={c.value} onChange={e => updateRow(setFixedCosts, fixedCosts, c.id, 'value', e.target.value)} onClick={e => e.stopPropagation()}/>
+                                <button onClick={(e) => {e.stopPropagation(); removeRow(setFixedCosts, fixedCosts, c.id)}} className="text-neutral-400 hover:text-red-500"><Trash2 size={14}/></button>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="border-t pt-2 dark:border-neutral-700">
+                        <div className="flex justify-between items-center mb-1"><span className="text-xs font-bold opacity-70">Impuestos (%)</span><button onClick={(e) => {e.stopPropagation(); addRow(setPercentageCosts, percentageCosts)}} className="text-[10px] text-emerald-600 hover:underline">+ Agregar</button></div>
+                        {percentageCosts.map(c => (
+                            <div key={c.id} className="flex gap-2 mb-2">
+                                <input placeholder="Nombre" className={inputClass} value={c.name} onChange={e => updateRow(setPercentageCosts, percentageCosts, c.id, 'name', e.target.value)} onClick={e => e.stopPropagation()}/>
+                                <input type="number" placeholder="%" className={`w-20 ${inputClass} text-right`} value={c.value} onChange={e => updateRow(setPercentageCosts, percentageCosts, c.id, 'value', e.target.value)} onClick={e => e.stopPropagation()}/>
+                                <button onClick={(e) => {e.stopPropagation(); removeRow(setPercentageCosts, percentageCosts, c.id)}} className="text-neutral-400 hover:text-red-500"><Trash2 size={14}/></button>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            {/* Sticky Footer Result */}
+            <div className={`absolute bottom-0 left-0 right-0 p-4 border-t flex justify-between items-center z-20 backdrop-blur-md ${darkMode ? 'bg-neutral-800/90 border-neutral-700' : 'bg-white/90 border-neutral-200'}`}>
+                <div>
+                    <div className="text-[10px] opacity-70">Ganancia</div>
+                    <div className={`text-lg font-bold ${results.profit >= 0 ? 'text-emerald-500' : 'text-red-500'}`}>${results.profit.toFixed(0)}</div>
+                </div>
+                <div className={`text-sm font-bold px-2 py-1 rounded ${results.profit >= 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{results.margin.toFixed(1)}%</div>
+            </div>
+
+            {/* Fondo Decorativo */}
+            <div className="absolute -right-6 -bottom-6 opacity-5 transform rotate-12 transition-transform duration-500 pointer-events-none">
+                <Calculator size={120} />
+            </div>
+        </div>
+    );
+};
+
+const MetricsWidget = ({ darkMode }) => {
+    // Estado local para simular interactividad
+    const [viewMode, setViewMode] = useState('Semana');
+    
+    // Datos simulados según la vista
+    const data = viewMode === 'Semana' ? [40, 65, 30, 85, 50, 90, 60] : [20, 45, 10, 55, 30, 70, 40];
+    const total = viewMode === 'Semana' ? '$125.400' : '$18.200';
+    const label = viewMode === 'Semana' ? 'Ventas Hoy' : 'Ventas Ahora';
+
+    const toggleView = (e) => {
+        e.stopPropagation();
+        setViewMode(prev => prev === 'Semana' ? 'Día' : 'Semana');
+    };
+    
+    return (
+        <div className={`p-4 rounded-2xl h-full flex flex-col justify-between relative border border-transparent overflow-hidden ${darkMode ? 'bg-orange-900/10 hover:bg-orange-900/20 text-white' : 'bg-orange-50 hover:bg-orange-100 text-neutral-800'}`}>
+            <div className="flex justify-between items-start mb-2 relative z-10">
+                 <div className={`p-2 rounded-xl cursor-pointer hover:scale-105 transition-transform ${darkMode ? 'bg-neutral-700 text-neutral-300' : 'bg-neutral-100 text-neutral-600'}`} onClick={toggleView} title="Cambiar Vista">
+                    {viewMode === 'Semana' ? <BarChart3 size={18} /> : <Activity size={18} />}
+                </div>
+                <div className="text-right">
+                    <div className="text-xs opacity-60 cursor-pointer hover:underline" onClick={toggleView}>{viewMode} <ChevronDown size={10} className="inline"/></div>
+                    <div className="font-bold text-sm">{total}</div>
+                </div>
+            </div>
+
+            <div className="flex items-end justify-between gap-1 h-12 mt-2 relative z-10">
+                {data.map((h, i) => (
+                    <div 
+                        key={i} 
+                        className={`flex-1 rounded-t transition-all duration-500 ${darkMode ? 'bg-orange-500/50 hover:bg-orange-500' : 'bg-orange-400 hover:bg-orange-500'}`} 
+                        style={{ height: `${h}%` }}
+                        title={`Día ${i+1}: ${h}%`}
+                    ></div>
+                ))}
+            </div>
+            
+            <div className="flex justify-between text-[10px] opacity-50 mt-1 relative z-10">
+                <span>{viewMode === 'Semana' ? 'Lun' : '00:00'}</span><span>{viewMode === 'Semana' ? 'Dom' : '23:59'}</span>
+            </div>
+
+            {/* Fondo Decorativo */}
+            <div className="absolute -right-6 -bottom-6 opacity-5 transform rotate-12 transition-transform duration-500">
+                <BarChart3 size={100} />
+            </div>
+        </div>
+    );
+};
+
+const KanbanWidget = ({ darkMode }) => {
+    // Estado local para tareas
+    const [tasks, setTasks] = useState([
+        { id: 1, text: 'Revisar stock crítico', done: false, priority: 'high' },
+        { id: 2, text: 'Llamar a proveedor', done: false, priority: 'medium' }
+    ]);
+    const [newTask, setNewTask] = useState('');
+    const [isAdding, setIsAdding] = useState(false);
+
+    const toggleTask = (id) => {
+        setTasks(tasks.map(t => t.id === id ? { ...t, done: !t.done } : t));
+    };
+
+    const addTask = (e) => {
+        e.preventDefault();
+        if (!newTask.trim()) return;
+        setTasks([...tasks, { id: Date.now(), text: newTask, done: false, priority: 'medium' }]);
+        setNewTask('');
+        setIsAdding(false);
+    };
+
+    return (
+        <div className={`p-4 rounded-2xl h-full flex flex-col relative border border-transparent overflow-hidden ${darkMode ? 'bg-indigo-900/10 hover:bg-indigo-900/20 text-white' : 'bg-indigo-50 hover:bg-indigo-100 text-neutral-800'}`}>
+             <div className="flex justify-between items-start mb-3 relative z-10">
+                 <div className={`p-2 rounded-xl ${darkMode ? 'bg-neutral-700 text-neutral-300' : 'bg-neutral-100 text-neutral-600'}`}>
+                    <StickyNote size={18} />
+                </div>
+                <button 
+                    onClick={(e) => { e.stopPropagation(); setIsAdding(!isAdding); }}
+                    className="text-xs font-bold bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded-full hover:bg-indigo-200 transition-colors"
+                >
+                    {isAdding ? 'Cancelar' : '+ Nueva'}
+                </button>
+            </div>
+            
+            <div className="space-y-2 flex-1 relative z-10">
+                {isAdding && (
+                    <form onSubmit={addTask} onClick={(e) => e.stopPropagation()}>
+                        <input 
+                            autoFocus
+                            type="text" 
+                            className={`w-full text-xs p-1.5 rounded border outline-none ${darkMode ? 'bg-neutral-900 border-neutral-600' : 'bg-white border-indigo-300'}`}
+                            placeholder="Escribe y enter..."
+                            value={newTask}
+                            onChange={(e) => setNewTask(e.target.value)}
+                        />
+                    </form>
+                )}
+                
+                {tasks.length === 0 && !isAdding && <p className="text-xs text-center opacity-50 py-2">Sin tareas pendientes</p>}
+
+                {tasks.map(task => (
+                    <div 
+                        key={task.id} 
+                        onClick={(e) => { e.stopPropagation(); toggleTask(task.id); }}
+                        className={`p-2 rounded border text-xs flex items-center gap-2 cursor-pointer transition-all hover:opacity-80 ${task.done ? 'opacity-50' : ''} ${darkMode ? 'border-neutral-700 bg-neutral-900' : 'border-neutral-100 bg-neutral-50'}`}
+                    >
+                        <div className={`w-3 h-3 rounded-full border flex items-center justify-center ${task.done ? 'bg-indigo-500 border-indigo-500' : (task.priority === 'high' ? 'border-red-500' : 'border-indigo-500')}`}>
+                            {task.done && <Check size={8} className="text-white"/>}
+                        </div>
+                        <span className={`truncate font-medium flex-1 ${task.done ? 'line-through' : ''}`}>{task.text}</span>
+                        {task.done && <button onClick={(e) => { e.stopPropagation(); setTasks(tasks.filter(t => t.id !== task.id)); }} className="text-neutral-400 hover:text-red-500"><X size={10}/></button>}
+                    </div>
+                ))}
+            </div>
+
+            {/* Fondo Decorativo */}
+            <div className="absolute -right-6 -bottom-6 opacity-5 transform rotate-12 transition-transform duration-500">
+                <StickyNote size={100} />
+            </div>
+        </div>
+    );
+};
+
+const UsersWidget = ({ darkMode }) => {
+    // Estado local de usuarios simulados
+    const [users, setUsers] = useState([
+        { id: 'AU', status: 'online', name: 'Admin' },
+        { id: 'JP', status: 'online', name: 'Juan' },
+        { id: 'MG', status: 'busy', name: 'Maria' },
+        { id: 'CL', status: 'offline', name: 'Carlos' }
+    ]);
+
+    const toggleStatus = (e, id) => {
+        e.stopPropagation();
+        setUsers(users.map(u => {
+            if (u.id === id) {
+                const nextStatus = u.status === 'online' ? 'busy' : u.status === 'busy' ? 'offline' : 'online';
+                return { ...u, status: nextStatus };
+            }
+            return u;
+        }));
+    };
+
+    const onlineCount = users.filter(u => u.status === 'online').length;
+
+    return (
+        <div className={`p-4 rounded-2xl h-full flex flex-col relative border border-transparent overflow-hidden ${darkMode ? 'bg-sky-900/10 hover:bg-sky-900/20 text-white' : 'bg-sky-50 hover:bg-sky-100 text-neutral-800'}`}>
+             <div className="flex justify-between items-start mb-3 relative z-10">
+                 <div className={`p-2 rounded-xl ${darkMode ? 'bg-neutral-700 text-neutral-300' : 'bg-neutral-100 text-neutral-600'}`}>
+                    <UserCog size={18} />
+                </div>
+                <span className="text-xs font-bold text-sky-500 flex items-center gap-1">
+                    <div className={`w-2 h-2 rounded-full bg-sky-500 ${onlineCount > 0 ? 'animate-pulse' : ''}`}></div> 
+                    {onlineCount} Online
+                </span>
+            </div>
+            
+            <div className="flex -space-x-2 overflow-hidden py-2 pl-1 relative z-10">
+                {users.map((u, i) => (
+                    <div 
+                        key={i} 
+                        onClick={(e) => toggleStatus(e, u.id)}
+                        className={`relative cursor-pointer hover:z-10 hover:scale-110 transition-transform`}
+                        title={`${u.name}: ${u.status}`}
+                    >
+                        <div className={`inline-block h-8 w-8 rounded-full ring-2 flex items-center justify-center text-[10px] font-bold ${darkMode ? 'ring-neutral-800 bg-neutral-700' : 'ring-white bg-neutral-200'}`}>
+                            {u.id}
+                        </div>
+                        <div className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 ${darkMode ? 'border-neutral-800' : 'border-white'} ${u.status === 'online' ? 'bg-sky-500' : u.status === 'busy' ? 'bg-red-500' : 'bg-neutral-400'}`}></div>
+                    </div>
+                ))}
+                <div className={`inline-block h-8 w-8 rounded-full ring-2 flex items-center justify-center text-[10px] font-bold ${darkMode ? 'ring-neutral-800 bg-neutral-900 text-neutral-400' : 'ring-white bg-neutral-100 text-neutral-500'}`}>+</div>
+            </div>
+            
+            <div className="mt-auto text-xs text-center opacity-60 relative z-10">
+                Click en avatar para cambiar estado
+            </div>
+
+            {/* Fondo Decorativo */}
+            <div className="absolute -right-6 -bottom-6 opacity-5 transform rotate-12 transition-transform duration-500">
+                <UserCog size={100} />
+            </div>
+        </div>
+    );
+};
+
 // --- Modal Genérico ---
 const Modal = ({ isOpen, onClose, title, children, darkMode, maxWidth = "max-w-lg" }) => {
     if (!isOpen) return null;
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
             <div className={`w-full ${maxWidth} rounded-xl shadow-2xl p-6 relative max-h-[90vh] overflow-y-auto custom-scrollbar ${darkMode ? 'bg-neutral-900 border border-neutral-700 text-white' : 'bg-white text-neutral-900'}`}>
                 <button onClick={onClose} className="absolute top-4 right-4 text-neutral-500 hover:text-red-500"><X size={20}/></button>
                 <h3 className="text-xl font-bold mb-4">{title}</h3>
@@ -214,6 +554,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [depositoMenuOpen, setDepositoMenuOpen] = useState(true);
+  const [dashboardMenuOpen, setDashboardMenuOpen] = useState(true);
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   
@@ -716,6 +1057,28 @@ export default function App() {
       case 'nuevo-movimiento': return <FormularioMovimientoView tipo={movementType || 'entrada'} productos={productos} onSave={handleSaveMovimiento} onCancel={() => setActiveTab('movimientos')} {...commonProps} />;
       case 'movimientos': return <MovimientosView movimientos={movimientos} {...commonProps} />;
       case 'depositos':
+        // --- VISTA DETALLE DE DEPÓSITO (DASHBOARD ESPECÍFICO) ---
+        if (selectedRackForView === 'DASHBOARD') {
+            // Necesitamos encontrar el depósito actual seleccionado en EstructuraDepositosView
+            // Pero como el estado selectedDepot es interno de esa vista, lo mejor es pasarlo al seleccionar
+            // En este caso, usaremos el autoSelectDepotId si está disponible, o buscaremos
+            // Sin embargo, la lógica de selectedRackForView suele guardar { depotName, catName, rackName }
+            // Para el dashboard, guardaremos { depotId: id } en selectedRackForView
+            
+            const depotId = selectedRackForView.depotId;
+            const depotData = depositos.find(d => d.id === depotId);
+            
+            if (!depotData) return <div className="p-8 text-center">Depósito no encontrado</div>;
+
+            return <DepotDashboardView 
+                        depot={depotData}
+                        productos={productos}
+                        movimientos={movimientos}
+                        onBack={() => setSelectedRackForView(null)}
+                        darkMode={darkMode}
+                   />;
+        }
+
         if (selectedRackForView) {
             return <RackDetailView 
                         rackData={selectedRackForView} 
@@ -768,15 +1131,16 @@ export default function App() {
           <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-1.5 hover:bg-opacity-10 hover:bg-gray-500 rounded">{sidebarOpen ? <X size={20} /> : <Menu size={20} />}</button>
         </div>
         <nav className="flex-1 py-6 space-y-2 overflow-y-auto custom-scrollbar">
+            <NavItem icon={<LayoutDashboard size={20} />} label="Dashboard" active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} expanded={sidebarOpen} darkMode={darkMode} />
+            <div className="pt-2"></div>
+
             <NavGroup icon={<Archive size={20} />} label="Gestión de Depósito" expanded={sidebarOpen} isOpen={depositoMenuOpen} onToggle={() => setDepositoMenuOpen(!depositoMenuOpen)} darkMode={darkMode}>
-                <SubNavItem label="Tablero Principal" active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} icon={<LayoutGrid size={14} />} darkMode={darkMode} />
                 <SubNavItem label="Depósitos" active={activeTab === 'depositos'} onClick={() => { setActiveTab('depositos'); setSelectedRackForView(null); }} icon={<Layers size={14}/>} darkMode={darkMode} />
                 <SubNavItem label="Productos" active={activeTab === 'inventario'} onClick={() => setActiveTab('inventario')} icon={<Box size={14} />} darkMode={darkMode} />
                 <SubNavItem label="Movimientos" active={activeTab === 'movimientos'} onClick={() => setActiveTab('movimientos')} icon={<ArrowRightLeft size={14} />} darkMode={darkMode} />
             </NavGroup>
             <div className="pt-2">
                  <NavGroup icon={<Wrench size={20} />} label="Herramientas" expanded={sidebarOpen} isOpen={toolsMenuOpen} onToggle={() => setToolsMenuOpen(!toolsMenuOpen)} darkMode={darkMode}>
-                    <SubNavItem label="Tablero Principal" active={activeTab === 'tools-dashboard'} onClick={() => setActiveTab('tools-dashboard')} icon={<LayoutGrid size={14} />} darkMode={darkMode} />
                     <SubNavItem label="Métricas Generales" active={activeTab === 'tools-metrics'} onClick={() => setActiveTab('tools-metrics')} icon={<Activity size={14} />} darkMode={darkMode} />
                     <SubNavItem label="Generador EAN" active={activeTab === 'tools-ean'} onClick={() => setActiveTab('tools-ean')} icon={<Barcode size={14} />} darkMode={darkMode} />
                     <SubNavItem label="Calculadora Ganancia" active={activeTab === 'tools-calculator'} onClick={() => setActiveTab('tools-calculator')} icon={<Calculator size={14} />} darkMode={darkMode} />
@@ -800,10 +1164,11 @@ export default function App() {
           </div>
           <div className="flex items-center gap-4"><button onClick={() => setDarkMode(!darkMode)} className={`p-2 rounded-full transition-colors ${darkMode ? 'hover:bg-neutral-700' : 'hover:bg-neutral-200'}`}>{darkMode ? <Sun size={20} /> : <Moon size={20} />}</button></div>
         </header>
-        <div className="flex-1 overflow-auto p-6 relative custom-scrollbar"><div className="max-w-7xl mx-auto pb-10">{renderContent()}</div></div>
+        <div className="flex-1 overflow-auto p-2 relative custom-scrollbar"><div className="w-full pb-10">{renderContent()}</div></div>
         {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} darkMode={darkMode} />}
-        
-        {/* --- MODALES GLOBALES --- */}
+
+          
+         {/* --- MODALES GLOBALES --- */}
         
         {/* Modal Producto */}
         <Modal 
@@ -1331,6 +1696,103 @@ function AlertsModal({ isOpen, onClose, products, onEdit, darkMode }) {
     );
 }
 
+// --- NUEVO COMPONENTE: Dashboard Específico de Depósito ---
+function DepotDashboardView({ depot, productos, movimientos, onBack, darkMode }) {
+    // Filtrar datos para este depósito específico
+    const depotProducts = useMemo(() => productos.filter(p => p.deposito === depot.nombre), [productos, depot.nombre]);
+    const depotMovs = useMemo(() => movimientos.filter(m => {
+        // Lógica simple: si el destino o el origen contiene el nombre del depósito
+        return (m.destino && m.destino.includes(depot.nombre)) || (m.origen && m.origen.includes(depot.nombre));
+    }), [movimientos, depot.nombre]);
+
+    // Estadísticas
+    const totalStock = depotProducts.reduce((acc, p) => acc + (p.stock || 0), 0);
+    const totalValue = depotProducts.reduce((acc, p) => acc + ((p.stock || 0) * (p.precio || 0)), 0);
+    const totalSKUs = new Set(depotProducts.map(p => `${p.nombre}-${p.categoria}`)).size;
+    const alertCount = depotProducts.filter(p => p.stock <= p.min).length;
+
+    return (
+        <div className="space-y-6 animate-in fade-in duration-300">
+            {/* Header */}
+            <div className="flex items-center gap-4 mb-6">
+                <button onClick={onBack} className={`p-2 rounded-lg transition-colors ${darkMode ? 'hover:bg-neutral-800 text-neutral-400' : 'hover:bg-neutral-100 text-neutral-600'}`}>
+                    <ArrowLeft size={24} />
+                </button>
+                <div>
+                    <h2 className={`text-2xl font-bold flex items-center gap-2 ${darkMode ? 'text-white' : 'text-neutral-800'}`}>
+                        <Warehouse className="text-orange-500" size={28}/> 
+                        {depot.nombre}
+                    </h2>
+                    <p className={`text-sm ${darkMode ? 'text-neutral-400' : 'text-neutral-500'}`}>{depot.ubicacion} • Dashboard</p>
+                </div>
+            </div>
+
+            {/* KPIs Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <MinimalStatCard title="Valor Local" value={`$${totalValue.toLocaleString('es-AR')}`} icon={<Wallet/>} darkMode={darkMode} color="emerald" />
+                <MinimalStatCard title="Stock Total" value={totalStock} icon={<Box/>} darkMode={darkMode} color="blue" />
+                <MinimalStatCard title="SKUs Activos" value={totalSKUs} icon={<Package/>} darkMode={darkMode} color="purple" />
+                <MinimalStatCard title="Alertas" value={alertCount} icon={<AlertTriangle/>} darkMode={darkMode} color="orange" />
+            </div>
+
+            {/* Contenido Detallado */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Top Productos por Valor */}
+                <div className="lg:col-span-2">
+                    <Card darkMode={darkMode} className="h-full">
+                        <h3 className={`font-bold mb-4 ${darkMode ? 'text-white' : 'text-neutral-800'}`}>Top Productos (Valor)</h3>
+                        <div className="space-y-3">
+                            {depotProducts
+                                .sort((a, b) => (b.stock * b.precio) - (a.stock * a.precio))
+                                .slice(0, 5)
+                                .map(p => (
+                                    <div key={p.id} className="flex justify-between items-center p-2 rounded hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors">
+                                        <div className="flex items-center gap-3">
+                                            <div className={`w-8 h-8 rounded flex items-center justify-center font-bold text-xs ${darkMode ? 'bg-neutral-700 text-neutral-300' : 'bg-neutral-100 text-neutral-600'}`}>
+                                                {p.nombre.substring(0, 2).toUpperCase()}
+                                            </div>
+                                            <div>
+                                                <p className={`text-sm font-medium ${darkMode ? 'text-neutral-200' : 'text-neutral-800'}`}>{p.nombre}</p>
+                                                <p className="text-xs text-neutral-500">{p.zona} - {p.rack}</p>
+                                            </div>
+                                        </div>
+                                        <div className="text-right">
+                                            <p className={`font-bold text-sm ${darkMode ? 'text-white' : 'text-neutral-800'}`}>${(p.stock * p.precio).toLocaleString()}</p>
+                                            <p className="text-xs text-neutral-500">{p.stock} un.</p>
+                                        </div>
+                                    </div>
+                                ))
+                            }
+                            {depotProducts.length === 0 && <p className="text-neutral-500 text-center py-4">Sin productos.</p>}
+                        </div>
+                    </Card>
+                </div>
+
+                {/* Movimientos Locales */}
+                <div className="lg:col-span-1">
+                    <Card darkMode={darkMode} className="h-full">
+                        <h3 className={`font-bold mb-4 ${darkMode ? 'text-white' : 'text-neutral-800'}`}>Movimientos Recientes</h3>
+                        <div className="space-y-4">
+                            {depotMovs.slice(0, 5).map(m => (
+                                <div key={m.id} className="flex justify-between items-start text-sm">
+                                    <div>
+                                        <p className={`font-medium ${darkMode ? 'text-neutral-200' : 'text-neutral-800'}`}>{m.producto}</p>
+                                        <p className="text-xs text-neutral-500">{m.fecha.split(' ')[0]}</p>
+                                    </div>
+                                    <span className={`px-2 py-0.5 rounded text-xs font-bold ${m.tipo === 'entrada' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                                        {m.tipo === 'entrada' ? '+' : '-'}{m.cantidad}
+                                    </span>
+                                </div>
+                            ))}
+                            {depotMovs.length === 0 && <p className="text-neutral-500 text-center py-4">Sin movimientos.</p>}
+                        </div>
+                    </Card>
+                </div>
+            </div>
+        </div>
+    );
+}
+
 // --- VISTAS ACTUALIZADAS CON BOTONES DE EDICIÓN ---
 
 function EstructuraDepositosView({ depositos, productos, onAddCategory, onAddRack, onSelectRack, onDeleteDepot, onDeleteRack, onDeleteCategory, initialSelectedDepot, onCreateDepot, onEditStructure, darkMode }) {
@@ -1383,14 +1845,25 @@ function EstructuraDepositosView({ depositos, productos, onAddCategory, onAddRac
 
     const inputClass = `w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 outline-none ${darkMode ? 'bg-neutral-800 border-neutral-600 text-white' : 'bg-white border-neutral-300'}`;
 
+    // --- VISTA DETALLE DE DEPÓSITO (DASHBOARD) ---
+    // Nueva función para abrir dashboard
+    const handleOpenDepotDashboard = (depotId) => {
+        setSelectedRackForView({ depotId: depotId });
+        // Esto activará el case 'depositos' con selectedRackForView.depotId
+        // Pero necesitamos que el case 'depositos' maneje este objeto especial que NO es un rack
+    };
+
     return (
-        <div className="space-y-6 animate-in fade-in duration-500">
-            <div className="flex flex-col md:flex-row gap-4 items-start md:items-center">
+        <>
+            <div className="space-y-6 animate-in fade-in duration-500">
+                <div className="flex flex-col md:flex-row gap-4 items-start md:items-center">
                 <div className="relative z-20 flex-1 w-full">
+                    {/* ... Search ... */}
                     <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={20} />
                         <input type="text" placeholder="Buscar ubicación de producto..." className={`w-full pl-10 pr-4 py-3 rounded-xl border focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 shadow-sm ${darkMode ? 'bg-neutral-800 border-neutral-700 text-white' : 'bg-white border-neutral-200 text-neutral-800'}`} value={productSearch} onChange={(e) => setProductSearch(e.target.value)} />
                     </div>
+                    {/* ... Search Results ... */}
                     {productSearch && (
                         <div className={`absolute top-full left-0 right-0 mt-2 p-2 rounded-xl shadow-xl border max-h-64 overflow-y-auto custom-scrollbar ${darkMode ? 'bg-neutral-800 border-neutral-700' : 'bg-white border-neutral-200'}`}>
                             {searchResults.length > 0 ? (
@@ -1440,6 +1913,25 @@ function EstructuraDepositosView({ depositos, productos, onAddCategory, onAddRac
                             </div>
                             
                             <div className="absolute top-2 right-2 flex gap-1 z-30 opacity-0 group-hover:opacity-100 transition-opacity">
+                                {/* Botón Ver Dashboard Depósito */}
+                                <button 
+                                    onClick={(e) => { 
+                                        e.preventDefault(); e.stopPropagation(); 
+                                        // Llamamos a la prop onSelectRack pasando un objeto especial para dashboard
+                                        // Pero como onSelectRack espera rackData, y aqui estamos DENTRO de EstructuraDepositosView
+                                        // Debemos pasar esto hacia arriba.
+                                        // Como EstructuraDepositosView recibe onSelectRack, podemos usarlo con un flag.
+                                        // O mejor, añadimos una prop onOpenDashboard
+                                        
+                                        // FIX: Usamos onSelectRack con un formato especial que el padre entienda
+                                        onSelectRack({ depotId: depot.id, isDashboard: true });
+                                    }}
+                                    className="p-1.5 rounded-lg bg-white/90 hover:bg-white text-neutral-600 hover:text-blue-600 shadow-sm backdrop-blur-sm transition-colors"
+                                    title="Ver Dashboard del Depósito"
+                                >
+                                    <LayoutDashboard size={14}/>
+                                </button>
+
                                 {/* Botón Editar Depósito */}
                                 <button 
                                     onClick={(e) => { 
@@ -1570,6 +2062,7 @@ function EstructuraDepositosView({ depositos, productos, onAddCategory, onAddRac
                     )}
                 </div>
             </div>
+        </div>
 
             {/* Modal de Confirmación de Eliminación */}
             <Modal 
@@ -1651,7 +2144,7 @@ function EstructuraDepositosView({ depositos, productos, onAddCategory, onAddRac
                     </div>
                 </form>
             </Modal>
-        </div>
+        </>
     );
 }
 
@@ -1700,7 +2193,7 @@ function MinimalStatCard({ title, value, icon, darkMode, onClick, trend, color }
             </div>
             {/* Elemento decorativo de fondo */}
             <div className={`absolute -right-6 -bottom-6 opacity-10 transform rotate-12 group-hover:scale-110 transition-transform duration-500 ${currentTheme.iconColor}`}>
-                {React.cloneElement(icon, { size: 100 })}
+                {React.cloneElement(icon, { size: 120 })}
             </div>
         </div>
     );
@@ -1757,6 +2250,48 @@ function AlertCard({ criticalCount, outOfStockCount, darkMode, onClick }) {
 }
 
 function DashboardView({ productos, movimientos, onNavigate, onShowAlerts, darkMode }) {
+  // --- Estado de configuración de widgets ---
+  const [widgets, setWidgets] = useState([
+    { id: 'w1', type: 'empty', size: 'small' },
+    { id: 'w2', type: 'empty', size: 'small' },
+    { id: 'w3', type: 'empty', size: 'small' },
+    { id: 'w4', type: 'empty', size: 'small' },
+    { id: 'w5', type: 'empty', size: 'small' },
+    { id: 'w6', type: 'empty', size: 'small' }
+  ]);
+
+  // Estado para el selector de widget
+  const [activeWidgetSelector, setActiveWidgetSelector] = useState(null);
+
+  // Tipos de widgets disponibles
+  const WIDGET_TYPES = [
+      { type: 'total_value', label: 'Valor del Inventario', icon: <Wallet size={20}/>, defaultSize: 'small' },
+      { type: 'movements', label: 'Movimientos del Mes', icon: <Activity size={20}/>, defaultSize: 'small' },
+      { type: 'total_sku', label: 'Artículos (SKUs)', icon: <Package size={20}/>, defaultSize: 'small' },
+      { type: 'alerts', label: 'Alertas de Stock', icon: <AlertOctagon size={20}/>, defaultSize: 'small' },
+      { type: 'total_stock', label: 'Unidades Totales', icon: <Box size={20}/>, defaultSize: 'small' },
+      { type: 'tools-ean', label: 'Generador EAN', icon: <Barcode size={20}/>, defaultSize: 'medium' },
+      { type: 'tools-calculator', label: 'Calc. Ganancia', icon: <Calculator size={20}/>, defaultSize: 'medium' },
+      { type: 'tools-metrics', label: 'Métricas Generales', icon: <BarChart3 size={20}/>, defaultSize: 'medium' },
+      { type: 'tools-kanban', label: 'Tablero Tareas', icon: <StickyNote size={20}/>, defaultSize: 'medium' },
+      { type: 'tools-users', label: 'Gestión Usuarios', icon: <UserCog size={20}/>, defaultSize: 'small' },
+      { type: 'empty', label: 'Espacio Vacío', icon: <Grid size={20}/>, defaultSize: 'small' }
+  ];
+
+  const handleWidgetChange = (index, newType) => {
+      setWidgets(prev => {
+          const newWidgets = [...prev];
+          const config = WIDGET_TYPES.find(w => w.type === newType);
+          newWidgets[index] = { 
+              ...newWidgets[index], 
+              type: newType,
+              size: config?.defaultSize || 'small'
+          };
+          return newWidgets;
+      });
+      setActiveWidgetSelector(null);
+  };
+
   // --- OPTIMIZACIÓN: Memoización de cálculos pesados ---
   const { totalUnidades, alertaCritico, alertaAgotado, totalSku, totalValor, sortedCategoryValue, maxCatVal, criticalProducts } = useMemo(() => {
       // Filtrar productos nulos o inválidos para evitar crash
@@ -1806,138 +2341,192 @@ function DashboardView({ productos, movimientos, onNavigate, onShowAlerts, darkM
       return 'Buenas noches';
   };
 
-  return (
-    <div className="space-y-8 animate-in fade-in duration-500 pb-10">
+  const renderWidget = (widget, index) => {
       
-      {/* Header Minimalista (SIN BOTONES DE MOVIMIENTO) */}
+      const Wrapper = ({ children }) => (
+          <div className="relative h-full group">
+               {children}
+               <button 
+                   onClick={(e) => {
+                       e.stopPropagation();
+                       setActiveWidgetSelector(index);
+                   }}
+                   className={`absolute top-4 right-4 p-2 rounded-full backdrop-blur-md transition-all opacity-0 group-hover:opacity-100 z-50 shadow-sm ${darkMode ? 'bg-black/30 text-white hover:bg-black/50' : 'bg-white/50 text-neutral-700 hover:bg-white/80'}`}
+                   title="Editar Widget"
+               >
+                   <Edit2 size={16}/>
+               </button>
+          </div>
+      );
+
+      switch(widget.type) {
+          case 'total_value':
+              return (
+                  <Wrapper key={widget.id}>
+                      <MinimalStatCard 
+                        title="Valor del Inventario"
+                        value={`$${totalValor.toLocaleString('es-AR')}`}
+                        icon={<Wallet />}
+                        darkMode={darkMode}
+                        color="emerald"
+                      />
+                  </Wrapper>
+              );
+          case 'movements':
+               return (
+                  <Wrapper key={widget.id}>
+                      <MinimalStatCard 
+                        title="Movimientos del Mes"
+                        value={movsMes}
+                        icon={<Activity />}
+                        darkMode={darkMode}
+                        onClick={() => onNavigate('movimientos')}
+                        color="blue"
+                      />
+                  </Wrapper>
+              );
+          case 'total_sku':
+               return (
+                  <Wrapper key={widget.id}>
+                      <MinimalStatCard 
+                        title="Artículos (SKUs)"
+                        value={totalSku}
+                        icon={<Package />}
+                        darkMode={darkMode}
+                        color="purple"
+                      />
+                  </Wrapper>
+              );
+          case 'total_stock':
+               return (
+                  <Wrapper key={widget.id}>
+                      <MinimalStatCard 
+                        title="Unidades Totales"
+                        value={totalUnidades}
+                        icon={<Box />}
+                        darkMode={darkMode}
+                        color="orange"
+                      />
+                  </Wrapper>
+              );
+          case 'tools-ean':
+              return (
+                  <Wrapper key={widget.id}>
+                      <EanGeneratorWidget darkMode={darkMode} />
+                  </Wrapper>
+              );
+          case 'tools-calculator':
+              return (
+                  <Wrapper key={widget.id}>
+                      <CalculatorWidget darkMode={darkMode} />
+                  </Wrapper>
+              );
+          case 'tools-metrics':
+              return (
+                  <Wrapper key={widget.id}>
+                      <MetricsWidget darkMode={darkMode} />
+                  </Wrapper>
+              );
+          case 'tools-kanban':
+              return (
+                  <Wrapper key={widget.id}>
+                      <KanbanWidget darkMode={darkMode} />
+                  </Wrapper>
+              );
+          case 'tools-users':
+              return (
+                  <Wrapper key={widget.id}>
+                      <UsersWidget darkMode={darkMode} />
+                  </Wrapper>
+              );
+          case 'alerts':
+               return (
+                  <Wrapper key={widget.id}>
+                      <AlertCard 
+                        criticalCount={alertaCritico}
+                        outOfStockCount={alertaAgotado}
+                        darkMode={darkMode}
+                        onClick={onShowAlerts} 
+                      />
+                  </Wrapper>
+              );
+          case 'empty':
+          default:
+              return (
+                  <Wrapper key={widget.id}>
+                      <button 
+                          onClick={() => setActiveWidgetSelector(index)}
+                          className={`w-full h-full border rounded-2xl flex flex-col items-center justify-center transition-all group hover:scale-[1.02] hover:shadow-lg cursor-pointer relative overflow-hidden ${darkMode ? 'bg-neutral-800/80 border-neutral-700 text-neutral-500 hover:bg-neutral-800 hover:border-neutral-600 hover:text-neutral-300' : 'bg-neutral-50 border-neutral-200 text-neutral-400 hover:bg-orange-50 hover:border-orange-200 hover:text-orange-500'}`}
+                      >
+                          <div className={`p-4 rounded-full mb-3 transition-colors relative z-10 ${darkMode ? 'bg-neutral-800 group-hover:bg-neutral-700' : 'bg-white group-hover:bg-orange-100 shadow-sm'}`}>
+                            <Plus size={32} className="opacity-50 group-hover:opacity-100 transition-opacity"/>
+                          </div>
+                          <span className="text-sm font-bold">Agregar Widget</span>
+                      </button>
+                      
+                      {/* Fondo Decorativo para Empty State */}
+                      <div className="absolute -right-6 -bottom-6 opacity-5 transform rotate-12 transition-transform duration-500 pointer-events-none group-hover:scale-110 group-hover:opacity-10">
+                          <Plus size={120} />
+                      </div>
+                  </Wrapper>
+              );
+      }
+  };
+
+  return (
+    <>
+      {/* Modal Selector de Widgets */}
+      <Modal 
+        isOpen={activeWidgetSelector !== null} 
+        onClose={() => setActiveWidgetSelector(null)}
+        title="Elige un Widget"
+        darkMode={darkMode}
+      >
+          <div className="grid grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto custom-scrollbar p-1">
+              {WIDGET_TYPES.map((w) => (
+                  <button
+                    key={w.type}
+                    onClick={() => handleWidgetChange(activeWidgetSelector, w.type)}
+                    className={`p-4 rounded-xl border flex flex-col items-center gap-3 text-center transition-all ${
+                        widgets[activeWidgetSelector]?.type === w.type
+                        ? 'border-orange-500 bg-orange-50 text-orange-700 ring-1 ring-orange-500'
+                        : (darkMode ? 'border-neutral-700 bg-neutral-800 hover:bg-neutral-700 text-neutral-300' : 'border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-600')
+                    }`}
+                  >
+                      <div className={`p-2 rounded-lg ${darkMode ? 'bg-neutral-900' : 'bg-neutral-100'}`}>
+                        {React.cloneElement(w.icon, { size: 24 })}
+                      </div>
+                      <span className="text-sm font-bold">{w.label}</span>
+                  </button>
+              ))}
+          </div>
+      </Modal>
+
+      <div className="space-y-4 animate-in fade-in duration-500 pb-10">
+      
+      {/* Header Minimalista con Botón de Edición */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
           <div>
             <h1 className={`text-3xl font-bold tracking-tight mb-2 ${darkMode ? 'text-white' : 'text-neutral-900'}`}>{getGreeting()}, Admin</h1>
-            <p className={`${darkMode ? 'text-neutral-400' : 'text-neutral-500'}`}>Aquí tienes el resumen de la actividad de tu depósito hoy.</p>
           </div>
       </div>
 
-      {/* Grid Principal - 4 Columnas Limpias */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-        
-        {/* KPI 1: Valor Total */}
-        <MinimalStatCard 
-            title="Valor del Inventario"
-            value={`$${totalValor.toLocaleString('es-AR')}`}
-            icon={<Wallet />}
-            darkMode={darkMode}
-            color="emerald"
-        />
-
-        {/* KPI 2: Movimientos */}
-        <MinimalStatCard 
-            title="Movimientos del Mes"
-            value={movsMes}
-            icon={<Activity />}
-            darkMode={darkMode}
-            onClick={() => onNavigate('movimientos')}
-            color="blue"
-        />
-
-        {/* KPI 3: SKUs */}
-        <MinimalStatCard 
-            title="Artículos (SKUs)"
-            value={totalSku}
-            icon={<Package />}
-            darkMode={darkMode}
-            color="purple"
-        />
-
-        {/* KPI 4: Alertas */}
-        <AlertCard 
-            criticalCount={alertaCritico}
-            outOfStockCount={alertaAgotado}
-            darkMode={darkMode}
-            onClick={onShowAlerts} 
-        />
-      </div>
-
-      {/* Sección Gráficos Asimétrica */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* Panel Izquierdo: Valorización por Categoría */}
-        <div className="lg:col-span-2">
-            <div className="flex items-center justify-between mb-6">
-                <h3 className={`text-lg font-bold ${darkMode ? 'text-white' : 'text-neutral-800'}`}>Valorización por Categoría ($)</h3>
-            </div>
-            <Card darkMode={darkMode} className="h-full border-0 shadow-sm min-h-[300px]">
-                {sortedCategoryValue.length > 0 ? (
-                    <div className="space-y-6 pt-2">
-                        {sortedCategoryValue.map(([cat, val], idx) => (
-                            <div key={cat} className="group">
-                                <div className="flex justify-between text-sm font-medium mb-2">
-                                    <span className={`flex items-center gap-2 ${darkMode ? 'text-neutral-300' : 'text-neutral-700'}`}>
-                                        <span className="w-2 h-2 rounded-full bg-orange-500"></span>
-                                        {cat}
-                                    </span>
-                                    <span className={darkMode ? 'text-neutral-400' : 'text-neutral-500'}>${val.toLocaleString('es-AR')}</span>
-                                </div>
-                                <div className={`h-2 rounded-full w-full overflow-hidden ${darkMode ? 'bg-neutral-700' : 'bg-neutral-100'}`}>
-                                    <div 
-                                        className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all duration-1000" 
-                                        style={{ width: `${(val / maxCatVal) * 100}%` }}
-                                    ></div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                ) : (
-                    <div className="h-full flex flex-col items-center justify-center text-neutral-400">
-                        <BarChart3 size={48} className="mb-2 opacity-50"/>
-                        <p>No hay datos suficientes</p>
-                    </div>
-                )}
-            </Card>
-        </div>
-        
-        {/* Panel Derecho: Últimos Movimientos */}
-        <div className="lg:col-span-1">
-             <div className="flex items-center justify-between mb-6">
-                <h3 className={`text-lg font-bold flex items-center gap-2 ${darkMode ? 'text-white' : 'text-neutral-800'}`}>
-                    <History size={20} className="text-blue-500"/>
-                    Actividad Reciente
-                </h3>
-            </div>
-            <Card darkMode={darkMode} className="h-full border-0 shadow-sm">
-                 <div className="space-y-4">
-                     {movimientos && movimientos.length > 0 ? (
-                         movimientos.slice(0, 5).map((mov) => (
-                             <div key={mov.id} className="flex items-start justify-between group border-b last:border-0 border-neutral-100 dark:border-neutral-700 pb-3 last:pb-0">
-                                 <div>
-                                     <p className={`text-sm font-semibold ${darkMode ? 'text-neutral-200' : 'text-neutral-800'} line-clamp-1`}>{mov.producto}</p>
-                                     <p className="text-xs text-neutral-500 flex items-center gap-1 mt-0.5">
-                                         <Clock size={10}/> {mov.fecha ? mov.fecha.split(' ')[1] : ''} - {mov.tipo}
-                                     </p>
-                                 </div>
-                                 <div className={`px-2 py-1 rounded text-xs font-bold ${
-                                     mov.tipo === 'entrada' ? 'text-emerald-600 bg-emerald-50' : 
-                                     mov.tipo === 'salida' ? 'text-rose-600 bg-rose-50' : 
-                                     'text-blue-600 bg-blue-50'
-                                 }`}>
-                                     {mov.tipo === 'entrada' ? '+' : mov.tipo === 'salida' ? '-' : ''}{mov.cantidad || 1}
-                                 </div>
-                             </div>
-                         ))
-                     ) : (
-                         <div className="flex flex-col items-center justify-center h-40 text-center opacity-50">
-                             <History size={40} className="text-neutral-400 mb-2"/>
-                             <p className="text-sm">Sin movimientos recientes</p>
-                         </div>
-                     )}
-                     
-                     <button onClick={() => onNavigate('movimientos')} className={`w-full py-3 mt-4 text-sm font-medium rounded-xl transition-colors ${darkMode ? 'bg-neutral-700 hover:bg-neutral-600 text-white' : 'bg-neutral-50 hover:bg-neutral-100 text-neutral-600'}`}>
-                         Ver Historial Completo
-                     </button>
-                 </div>
-            </Card>
-        </div>
+      {/* Grid Principal - 6 Columnas Configurables (Responsive) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 h-[calc(100vh-12rem)]">
+          {widgets.map((widget, idx) => (
+              <div 
+                  key={widget.id} 
+                  className={`
+                    h-full
+                    transition-all duration-300 flex flex-col
+                  `}
+              >
+                  {renderWidget(widget, idx)}
+              </div>
+          ))}
       </div>
     </div>
+    </>
   );
 }
 
@@ -2235,9 +2824,10 @@ function RackDetailView({ rackData, currentRackProducts, allProducts, depositos,
     };
 
     return (
-        <div className="space-y-6 animate-in slide-in-from-right-10 duration-300">
-            {/* Header de navegación */}
-            <div className="flex items-center gap-4">
+        <>
+            <div className="space-y-6 animate-in slide-in-from-right-10 duration-300">
+                {/* Header de navegación */}
+                <div className="flex items-center gap-4">
                 <button onClick={onBack} className={`p-2 rounded-lg transition-colors ${darkMode ? 'hover:bg-neutral-800 text-neutral-400' : 'hover:bg-neutral-100 text-neutral-600'}`}><ArrowLeft size={24} /></button>
                 <div>
                     <h3 className={`text-xl font-bold ${darkMode ? 'text-white' : 'text-neutral-800'}`}>{rackData.rackName}</h3>
@@ -2348,6 +2938,7 @@ function RackDetailView({ rackData, currentRackProducts, allProducts, depositos,
                     </Card>
                 </div>
             </div>
+        </div>
 
             {/* MODAL CREAR CAJA */}
             <Modal isOpen={isBoxCreatorOpen} onClose={() => setIsBoxCreatorOpen(false)} title="Nueva Caja" darkMode={darkMode}>
@@ -2424,7 +3015,7 @@ function RackDetailView({ rackData, currentRackProducts, allProducts, depositos,
                     </div>
                 </form>
             </Modal>
-        </div>
+        </>
     )
 }
 

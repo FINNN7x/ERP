@@ -227,8 +227,13 @@ const EanGeneratorWidget = ({ darkMode }) => {
     };
 
     return (
-        <div className={`p-6 rounded-2xl h-full flex flex-col relative border border-transparent overflow-hidden ${darkMode ? 'bg-zinc-800/50 hover:bg-zinc-800/80 text-white' : 'bg-zinc-50 hover:bg-zinc-100 text-neutral-800'}`}>
-            <h3 className="text-lg font-bold mb-4 relative z-10">Generar Nuevo Código</h3>
+        <div className={`p-6 rounded-2xl h-full flex flex-col relative border overflow-hidden ${darkMode ? 'bg-neutral-900 border-neutral-800 text-white' : 'bg-white border-neutral-200 text-neutral-800'}`}>
+            <div className="flex items-center gap-3 mb-4 relative z-10">
+                <div className={`p-3 rounded-xl ${darkMode ? 'bg-orange-900/20 text-orange-400' : 'bg-orange-50 text-orange-600'}`}>
+                    <Barcode size={24}/>
+                </div>
+                <h3 className="text-lg font-bold">Generador EAN</h3>
+            </div>
             
             <div className="flex gap-2 mb-4 justify-center relative z-10">
                 <button onClick={(e) => { e.stopPropagation(); setType(13); }} className={`px-4 py-2 rounded-lg border transition-all flex-1 text-sm ${type === 13 ? 'bg-zinc-600 text-white border-zinc-600' : darkMode ? 'bg-neutral-900 border-neutral-700 text-neutral-400' : 'bg-white border-neutral-200 text-neutral-600'}`}>EAN-13</button>
@@ -256,7 +261,7 @@ const EanGeneratorWidget = ({ darkMode }) => {
             </div>
 
             {/* Fondo Decorativo */}
-            <div className="absolute -right-6 -bottom-6 opacity-5 transform rotate-12 transition-transform duration-500 pointer-events-none">
+            <div className="absolute -right-6 -bottom-6 opacity-5 transform rotate-12 transition-transform duration-500 pointer-events-none text-orange-500">
                 <Barcode size={120} />
             </div>
         </div>
@@ -287,9 +292,14 @@ const CalculatorWidget = ({ darkMode }) => {
     const inputClass = `w-full px-3 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-sm ${darkMode ? 'bg-neutral-900 border-neutral-700 text-white' : 'bg-white border-neutral-200'}`;
 
     return (
-        <div className={`p-6 rounded-2xl h-full flex flex-col relative border border-transparent overflow-hidden ${darkMode ? 'bg-emerald-900/10 hover:bg-emerald-900/20 text-white' : 'bg-emerald-50 hover:bg-emerald-100 text-neutral-800'}`}>
+        <div className={`p-6 rounded-2xl h-full flex flex-col relative border overflow-hidden ${darkMode ? 'bg-neutral-900 border-neutral-800 text-white' : 'bg-white border-neutral-200 text-neutral-800'}`}>
             <div className="flex-1 relative z-10 pr-1 pb-16">
-                <h4 className="text-lg font-bold mb-3">Datos del Producto</h4>
+                <div className="flex items-center gap-3 mb-4">
+                    <div className={`p-3 rounded-xl ${darkMode ? 'bg-orange-900/20 text-orange-400' : 'bg-orange-50 text-orange-600'}`}>
+                        <Calculator size={24}/>
+                    </div>
+                    <h4 className="text-lg font-bold">Calculadora</h4>
+                </div>
                 
                 <div className="grid grid-cols-2 gap-3 mb-3">
                     <div>
@@ -298,13 +308,13 @@ const CalculatorWidget = ({ darkMode }) => {
                     </div>
                     <div>
                         <label className="block text-xs font-medium mb-1 opacity-70">Precio Venta</label>
-                        <input type="number" className={`${inputClass} font-bold text-emerald-500`} value={salePrice} onChange={e => setSalePrice(e.target.value)} placeholder="0.00" onClick={e => e.stopPropagation()}/>
+                        <input type="number" className={`${inputClass} font-bold text-orange-500`} value={salePrice} onChange={e => setSalePrice(e.target.value)} placeholder="0.00" onClick={e => e.stopPropagation()}/>
                     </div>
                 </div>
 
                 <div className="space-y-3">
                     <div className="border-t pt-2 dark:border-neutral-700">
-                        <div className="flex justify-between items-center mb-1"><span className="text-xs font-bold opacity-70">Gastos Fijos</span><button onClick={(e) => {e.stopPropagation(); addRow(setFixedCosts, fixedCosts)}} className="text-[10px] text-emerald-600 hover:underline">+ Agregar</button></div>
+                        <div className="flex justify-between items-center mb-1"><span className="text-xs font-bold opacity-70">Gastos Fijos</span><button onClick={(e) => {e.stopPropagation(); addRow(setFixedCosts, fixedCosts)}} className="text-[10px] text-orange-600 hover:underline">+ Agregar</button></div>
                         {fixedCosts.map(c => (
                             <div key={c.id} className="flex gap-2 mb-2">
                                 <input placeholder="Nombre" className={inputClass} value={c.name} onChange={e => updateRow(setFixedCosts, fixedCosts, c.id, 'name', e.target.value)} onClick={e => e.stopPropagation()}/>
@@ -314,7 +324,7 @@ const CalculatorWidget = ({ darkMode }) => {
                         ))}
                     </div>
                     <div className="border-t pt-2 dark:border-neutral-700">
-                        <div className="flex justify-between items-center mb-1"><span className="text-xs font-bold opacity-70">Impuestos (%)</span><button onClick={(e) => {e.stopPropagation(); addRow(setPercentageCosts, percentageCosts)}} className="text-[10px] text-emerald-600 hover:underline">+ Agregar</button></div>
+                        <div className="flex justify-between items-center mb-1"><span className="text-xs font-bold opacity-70">Impuestos (%)</span><button onClick={(e) => {e.stopPropagation(); addRow(setPercentageCosts, percentageCosts)}} className="text-[10px] text-orange-600 hover:underline">+ Agregar</button></div>
                         {percentageCosts.map(c => (
                             <div key={c.id} className="flex gap-2 mb-2">
                                 <input placeholder="Nombre" className={inputClass} value={c.name} onChange={e => updateRow(setPercentageCosts, percentageCosts, c.id, 'name', e.target.value)} onClick={e => e.stopPropagation()}/>
@@ -336,7 +346,7 @@ const CalculatorWidget = ({ darkMode }) => {
             </div>
 
             {/* Fondo Decorativo */}
-            <div className="absolute -right-6 -bottom-6 opacity-5 transform rotate-12 transition-transform duration-500 pointer-events-none">
+            <div className="absolute -right-6 -bottom-6 opacity-5 transform rotate-12 transition-transform duration-500 pointer-events-none text-orange-500">
                 <Calculator size={120} />
             </div>
         </div>
@@ -347,25 +357,84 @@ const MetricsWidget = ({ darkMode }) => {
     // Estado local para simular interactividad
     const [viewMode, setViewMode] = useState('Semana');
     
-    // Datos simulados según la vista
-    const data = viewMode === 'Semana' ? [40, 65, 30, 85, 50, 90, 60] : [20, 45, 10, 55, 30, 70, 40];
-    const total = viewMode === 'Semana' ? '$125.400' : '$18.200';
-    const label = viewMode === 'Semana' ? 'Ventas Hoy' : 'Ventas Ahora';
-
-    const toggleView = (e) => {
+    // Función para cambiar el modo de vista cíclicamente
+    const cycleViewMode = (e) => {
         e.stopPropagation();
-        setViewMode(prev => prev === 'Semana' ? 'Día' : 'Semana');
+        const modes = ['Día', 'Semana', 'Mes', 'Año'];
+        const currentIndex = modes.indexOf(viewMode);
+        const nextIndex = (currentIndex + 1) % modes.length;
+        setViewMode(modes[nextIndex]);
+    };
+
+    // Datos simulados según la vista
+    const getData = () => {
+        switch(viewMode) {
+            case 'Día': return [10, 25, 15, 30, 20, 45, 10, 25, 15, 30, 20, 45]; // Horas
+            case 'Semana': return [40, 65, 30, 85, 50, 90, 60]; // Días
+            case 'Mes': return [40, 55, 35, 70, 45, 60, 50, 75, 55, 80, 65, 90]; // Semanas/Días
+            case 'Año': return [60, 70, 65, 85, 90, 80, 95, 100, 85, 90, 95, 110]; // Meses
+            default: return [];
+        }
+    };
+
+    const getTotal = () => {
+        switch(viewMode) {
+            case 'Día': return '$18.200';
+            case 'Semana': return '$125.400';
+            case 'Mes': return '$540.000';
+            case 'Año': return '$6.2M';
+            default: return '$0';
+        }
+    };
+
+    const getLabel = () => {
+        switch(viewMode) {
+            case 'Día': return 'Ventas Hoy';
+            case 'Semana': return 'Ventas Semana';
+            case 'Mes': return 'Ventas Mes';
+            case 'Año': return 'Ventas Año';
+            default: return '';
+        }
+    };
+
+    const getTooltip = (index, value) => {
+        switch(viewMode) {
+            case 'Día': 
+                const hour = index * 2; // Cada barra representa 2 horas
+                return `${hour}:00 - $${value}`;
+            case 'Semana': 
+                const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+                return `${days[index]}: $${value}`;
+            case 'Mes': 
+                return `Día ${index * 3 + 1}: $${value}`; // Aproximación visual
+            case 'Año': 
+                const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+                return `${months[index]}: $${value}`;
+            default: return `$${value}`;
+        }
     };
     
+    const data = getData();
+    const total = getTotal();
+    const label = getLabel();
+    
     return (
-        <div className={`p-4 rounded-2xl h-full flex flex-col justify-between relative border border-transparent overflow-hidden ${darkMode ? 'bg-orange-900/10 hover:bg-orange-900/20 text-white' : 'bg-orange-50 hover:bg-orange-100 text-neutral-800'}`}>
+        <div className={`p-4 rounded-2xl h-full flex flex-col justify-between relative border overflow-hidden ${darkMode ? 'bg-neutral-900 border-neutral-800 text-white' : 'bg-white border-neutral-200 text-neutral-800'}`}>
             <div className="flex justify-between items-start mb-2 relative z-10">
-                 <div className={`p-2 rounded-xl cursor-pointer hover:scale-105 transition-transform ${darkMode ? 'bg-neutral-700 text-neutral-300' : 'bg-neutral-100 text-neutral-600'}`} onClick={toggleView} title="Cambiar Vista">
-                    {viewMode === 'Semana' ? <BarChart3 size={18} /> : <Activity size={18} />}
+                 <div className="flex items-center gap-3">
+                    <div className={`p-2 rounded-xl ${darkMode ? 'bg-orange-900/20 text-orange-400' : 'bg-orange-50 text-orange-600'}`}>
+                        {viewMode === 'Año' || viewMode === 'Mes' ? <BarChart3 size={18} /> : <Activity size={18} />}
+                    </div>
+                    <div>
+                        <h4 className="text-sm font-bold">Métricas</h4>
+                        <div className="text-xs opacity-60 cursor-pointer hover:underline flex items-center gap-1 select-none" onClick={cycleViewMode}>
+                            {viewMode} <ChevronDown size={10} className="inline"/>
+                        </div>
+                    </div>
                 </div>
-                <div className="text-right">
-                    <div className="text-xs opacity-60 cursor-pointer hover:underline" onClick={toggleView}>{viewMode} <ChevronDown size={10} className="inline"/></div>
-                    <div className="font-bold text-sm">{total}</div>
+                <div className="text-right mr-8">
+                    <div className="font-bold text-lg">{total}</div>
+                    <div className="text-[10px] opacity-60 text-right">{label}</div>
                 </div>
             </div>
 
@@ -374,18 +443,19 @@ const MetricsWidget = ({ darkMode }) => {
                     <div 
                         key={i} 
                         className={`flex-1 rounded-t transition-all duration-500 ${darkMode ? 'bg-orange-500/50 hover:bg-orange-500' : 'bg-orange-400 hover:bg-orange-500'}`} 
-                        style={{ height: `${h}%` }}
-                        title={`Día ${i+1}: ${h}%`}
+                        style={{ height: `${(h/110)*100}%` }}
+                        title={getTooltip(i, h)}
                     ></div>
                 ))}
             </div>
             
             <div className="flex justify-between text-[10px] opacity-50 mt-1 relative z-10">
-                <span>{viewMode === 'Semana' ? 'Lun' : '00:00'}</span><span>{viewMode === 'Semana' ? 'Dom' : '23:59'}</span>
+                <span>{viewMode === 'Día' ? '00:00' : (viewMode === 'Semana' ? 'Lun' : (viewMode === 'Mes' ? '1' : 'Ene'))}</span>
+                <span>{viewMode === 'Día' ? '23:59' : (viewMode === 'Semana' ? 'Dom' : (viewMode === 'Mes' ? '30' : 'Dic'))}</span>
             </div>
 
             {/* Fondo Decorativo */}
-            <div className="absolute -right-6 -bottom-6 opacity-5 transform rotate-12 transition-transform duration-500">
+            <div className="absolute -right-6 -bottom-6 opacity-5 transform rotate-12 transition-transform duration-500 pointer-events-none text-orange-500">
                 <BarChart3 size={100} />
             </div>
         </div>
@@ -414,14 +484,17 @@ const KanbanWidget = ({ darkMode }) => {
     };
 
     return (
-        <div className={`p-4 rounded-2xl h-full flex flex-col relative border border-transparent overflow-hidden ${darkMode ? 'bg-indigo-900/10 hover:bg-indigo-900/20 text-white' : 'bg-indigo-50 hover:bg-indigo-100 text-neutral-800'}`}>
+        <div className={`p-4 rounded-2xl h-full flex flex-col relative border overflow-hidden ${darkMode ? 'bg-neutral-900 border-neutral-800 text-white' : 'bg-white border-neutral-200 text-neutral-800'}`}>
              <div className="flex justify-between items-start mb-3 relative z-10">
-                 <div className={`p-2 rounded-xl ${darkMode ? 'bg-neutral-700 text-neutral-300' : 'bg-neutral-100 text-neutral-600'}`}>
-                    <StickyNote size={18} />
-                </div>
+                 <div className="flex items-center gap-3">
+                     <div className={`p-2 rounded-xl ${darkMode ? 'bg-orange-900/20 text-orange-400' : 'bg-orange-50 text-orange-600'}`}>
+                        <StickyNote size={18} />
+                    </div>
+                    <h4 className="text-sm font-bold">Tareas</h4>
+                 </div>
                 <button 
                     onClick={(e) => { e.stopPropagation(); setIsAdding(!isAdding); }}
-                    className="text-xs font-bold bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded-full hover:bg-indigo-200 transition-colors"
+                    className="text-xs font-bold bg-orange-100 text-orange-600 px-2 py-0.5 rounded-full hover:bg-orange-200 transition-colors mr-8"
                 >
                     {isAdding ? 'Cancelar' : '+ Nueva'}
                 </button>
@@ -433,7 +506,7 @@ const KanbanWidget = ({ darkMode }) => {
                         <input 
                             autoFocus
                             type="text" 
-                            className={`w-full text-xs p-1.5 rounded border outline-none ${darkMode ? 'bg-neutral-900 border-neutral-600' : 'bg-white border-indigo-300'}`}
+                            className={`w-full text-xs p-1.5 rounded border outline-none ${darkMode ? 'bg-neutral-900 border-neutral-600' : 'bg-white border-orange-300'}`}
                             placeholder="Escribe y enter..."
                             value={newTask}
                             onChange={(e) => setNewTask(e.target.value)}
@@ -449,7 +522,7 @@ const KanbanWidget = ({ darkMode }) => {
                         onClick={(e) => { e.stopPropagation(); toggleTask(task.id); }}
                         className={`p-2 rounded border text-xs flex items-center gap-2 cursor-pointer transition-all hover:opacity-80 ${task.done ? 'opacity-50' : ''} ${darkMode ? 'border-neutral-700 bg-neutral-900' : 'border-neutral-100 bg-neutral-50'}`}
                     >
-                        <div className={`w-3 h-3 rounded-full border flex items-center justify-center ${task.done ? 'bg-indigo-500 border-indigo-500' : (task.priority === 'high' ? 'border-red-500' : 'border-indigo-500')}`}>
+                        <div className={`w-3 h-3 rounded-full border flex items-center justify-center ${task.done ? 'bg-orange-500 border-orange-500' : (task.priority === 'high' ? 'border-red-500' : 'border-orange-500')}`}>
                             {task.done && <Check size={8} className="text-white"/>}
                         </div>
                         <span className={`truncate font-medium flex-1 ${task.done ? 'line-through' : ''}`}>{task.text}</span>
@@ -459,7 +532,7 @@ const KanbanWidget = ({ darkMode }) => {
             </div>
 
             {/* Fondo Decorativo */}
-            <div className="absolute -right-6 -bottom-6 opacity-5 transform rotate-12 transition-transform duration-500">
+            <div className="absolute -right-6 -bottom-6 opacity-5 transform rotate-12 transition-transform duration-500 pointer-events-none text-orange-500">
                 <StickyNote size={100} />
             </div>
         </div>
@@ -489,13 +562,16 @@ const UsersWidget = ({ darkMode }) => {
     const onlineCount = users.filter(u => u.status === 'online').length;
 
     return (
-        <div className={`p-4 rounded-2xl h-full flex flex-col relative border border-transparent overflow-hidden ${darkMode ? 'bg-sky-900/10 hover:bg-sky-900/20 text-white' : 'bg-sky-50 hover:bg-sky-100 text-neutral-800'}`}>
+        <div className={`p-4 rounded-2xl h-full flex flex-col relative border overflow-hidden ${darkMode ? 'bg-neutral-900 border-neutral-800 text-white' : 'bg-white border-neutral-200 text-neutral-800'}`}>
              <div className="flex justify-between items-start mb-3 relative z-10">
-                 <div className={`p-2 rounded-xl ${darkMode ? 'bg-neutral-700 text-neutral-300' : 'bg-neutral-100 text-neutral-600'}`}>
-                    <UserCog size={18} />
-                </div>
-                <span className="text-xs font-bold text-sky-500 flex items-center gap-1">
-                    <div className={`w-2 h-2 rounded-full bg-sky-500 ${onlineCount > 0 ? 'animate-pulse' : ''}`}></div> 
+                 <div className="flex items-center gap-3">
+                     <div className={`p-2 rounded-xl ${darkMode ? 'bg-orange-900/20 text-orange-400' : 'bg-orange-50 text-orange-600'}`}>
+                        <UserCog size={18} />
+                    </div>
+                    <h4 className="text-sm font-bold">Usuarios</h4>
+                 </div>
+                <span className="text-xs font-bold text-orange-500 flex items-center gap-1 mr-8">
+                    <div className={`w-2 h-2 rounded-full bg-orange-500 ${onlineCount > 0 ? 'animate-pulse' : ''}`}></div> 
                     {onlineCount} Online
                 </span>
             </div>
@@ -511,7 +587,7 @@ const UsersWidget = ({ darkMode }) => {
                         <div className={`inline-block h-8 w-8 rounded-full ring-2 flex items-center justify-center text-[10px] font-bold ${darkMode ? 'ring-neutral-800 bg-neutral-700' : 'ring-white bg-neutral-200'}`}>
                             {u.id}
                         </div>
-                        <div className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 ${darkMode ? 'border-neutral-800' : 'border-white'} ${u.status === 'online' ? 'bg-sky-500' : u.status === 'busy' ? 'bg-red-500' : 'bg-neutral-400'}`}></div>
+                        <div className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 ${darkMode ? 'border-neutral-800' : 'border-white'} ${u.status === 'online' ? 'bg-orange-500' : u.status === 'busy' ? 'bg-red-500' : 'bg-neutral-400'}`}></div>
                     </div>
                 ))}
                 <div className={`inline-block h-8 w-8 rounded-full ring-2 flex items-center justify-center text-[10px] font-bold ${darkMode ? 'ring-neutral-800 bg-neutral-900 text-neutral-400' : 'ring-white bg-neutral-100 text-neutral-500'}`}>+</div>
@@ -522,7 +598,7 @@ const UsersWidget = ({ darkMode }) => {
             </div>
 
             {/* Fondo Decorativo */}
-            <div className="absolute -right-6 -bottom-6 opacity-5 transform rotate-12 transition-transform duration-500">
+            <div className="absolute -right-6 -bottom-6 opacity-5 transform rotate-12 transition-transform duration-500 pointer-events-none text-orange-500">
                 <UserCog size={100} />
             </div>
         </div>
@@ -2149,26 +2225,26 @@ function EstructuraDepositosView({ depositos, productos, onAddCategory, onAddRac
 }
 
 function MinimalStatCard({ title, value, icon, darkMode, onClick, trend, color }) {
-    // Definir colores dinámicos
+    // Definir colores dinámicos (Paleta Industrial Unificada)
     const colorClasses = {
         emerald: {
-            bg: darkMode ? 'bg-emerald-900/10 hover:bg-emerald-900/20' : 'bg-emerald-50 hover:bg-emerald-100',
-            iconBg: darkMode ? 'bg-emerald-900/30 text-emerald-400' : 'bg-emerald-100 text-emerald-600',
-            iconColor: 'text-emerald-500'
+            bg: darkMode ? 'bg-neutral-900 border-neutral-800 hover:border-orange-500/30' : 'bg-white border-neutral-200 hover:border-orange-200',
+            iconBg: darkMode ? 'bg-orange-900/20 text-orange-400' : 'bg-orange-50 text-orange-600',
+            iconColor: 'text-orange-500'
         },
         blue: {
-            bg: darkMode ? 'bg-blue-900/10 hover:bg-blue-900/20' : 'bg-blue-50 hover:bg-blue-100',
-            iconBg: darkMode ? 'bg-blue-900/30 text-blue-400' : 'bg-blue-100 text-blue-600',
-            iconColor: 'text-blue-500'
+            bg: darkMode ? 'bg-neutral-900 border-neutral-800 hover:border-orange-500/30' : 'bg-white border-neutral-200 hover:border-orange-200',
+            iconBg: darkMode ? 'bg-orange-900/20 text-orange-400' : 'bg-orange-50 text-orange-600',
+            iconColor: 'text-orange-500'
         },
         purple: {
-            bg: darkMode ? 'bg-purple-900/10 hover:bg-purple-900/20' : 'bg-purple-50 hover:bg-purple-100',
-            iconBg: darkMode ? 'bg-purple-900/30 text-purple-400' : 'bg-purple-100 text-purple-600',
-            iconColor: 'text-purple-500'
+            bg: darkMode ? 'bg-neutral-900 border-neutral-800 hover:border-orange-500/30' : 'bg-white border-neutral-200 hover:border-orange-200',
+            iconBg: darkMode ? 'bg-orange-900/20 text-orange-400' : 'bg-orange-50 text-orange-600',
+            iconColor: 'text-orange-500'
         },
         orange: {
-            bg: darkMode ? 'bg-orange-900/10 hover:bg-orange-900/20' : 'bg-orange-50 hover:bg-orange-100',
-            iconBg: darkMode ? 'bg-orange-900/30 text-orange-400' : 'bg-orange-100 text-orange-600',
+            bg: darkMode ? 'bg-neutral-900 border-neutral-800 hover:border-orange-500/30' : 'bg-white border-neutral-200 hover:border-orange-200',
+            iconBg: darkMode ? 'bg-orange-900/20 text-orange-400' : 'bg-orange-50 text-orange-600',
             iconColor: 'text-orange-500'
         }
     };
@@ -2178,19 +2254,21 @@ function MinimalStatCard({ title, value, icon, darkMode, onClick, trend, color }
     return (
         <div 
             onClick={onClick}
-            className={`p-6 rounded-2xl flex flex-col justify-between h-full relative overflow-hidden transition-all duration-300 group border border-transparent ${
+            className={`p-6 rounded-2xl flex flex-col h-full relative overflow-hidden transition-all duration-300 group border ${
                 currentTheme.bg
             } ${onClick ? 'cursor-pointer hover:-translate-y-1 hover:shadow-md' : ''} ${darkMode ? 'text-white' : 'text-neutral-800'}`}
         >
-            <div className="flex justify-between items-start mb-4 relative z-10">
-                <div className={`p-3 rounded-xl ${currentTheme.iconBg}`}>
-                    {React.cloneElement(icon, { size: 24 })}
+            <div className="flex-1 relative z-10 pr-1 pb-4">
+                <div className="flex items-center gap-3 mb-4">
+                    <div className={`p-3 rounded-xl ${currentTheme.iconBg}`}>
+                        {React.cloneElement(icon, { size: 24 })}
+                    </div>
+                    <h4 className="text-lg font-bold">{title}</h4>
                 </div>
-            </div>
-            <div className="relative z-10">
+                
                 <h3 className="text-3xl font-bold tracking-tight mb-1">{value}</h3>
-                <p className={`text-sm font-medium opacity-70`}>{title}</p>
             </div>
+            
             {/* Elemento decorativo de fondo */}
             <div className={`absolute -right-6 -bottom-6 opacity-10 transform rotate-12 group-hover:scale-110 transition-transform duration-500 ${currentTheme.iconColor}`}>
                 {React.cloneElement(icon, { size: 120 })}
@@ -2202,21 +2280,24 @@ function MinimalStatCard({ title, value, icon, darkMode, onClick, trend, color }
 function AlertCard({ criticalCount, outOfStockCount, darkMode, onClick }) {
     const hasIssues = criticalCount > 0 || outOfStockCount > 0;
     
-    // Tema de colores para Alerta
+    // Tema de colores para Alerta (Unificado a Orange/Red para consistencia industrial)
     const theme = hasIssues 
-        ? (darkMode ? 'bg-red-900/10 hover:bg-red-900/20' : 'bg-red-50 hover:bg-red-100')
-        : (darkMode ? 'bg-emerald-900/10 hover:bg-emerald-900/20' : 'bg-emerald-50 hover:bg-emerald-100');
+        ? (darkMode ? 'bg-neutral-900 border-neutral-800 hover:border-red-500/30' : 'bg-white border-neutral-200 hover:border-red-200')
+        : (darkMode ? 'bg-neutral-900 border-neutral-800 hover:border-orange-500/30' : 'bg-white border-neutral-200 hover:border-orange-200');
 
     return (
         <div 
             onClick={onClick}
-            className={`p-6 rounded-2xl flex flex-col h-full relative overflow-hidden cursor-pointer transition-all duration-300 group border border-transparent ${theme} hover:-translate-y-1 hover:shadow-md`}
+            className={`p-6 rounded-2xl flex flex-col h-full relative overflow-hidden cursor-pointer transition-all duration-300 group border ${theme} hover:-translate-y-1 hover:shadow-md`}
         >
              <div className="flex justify-between items-start mb-4 relative z-10">
-                <div className={`p-3 rounded-xl ${hasIssues ? (darkMode ? 'bg-red-900/30 text-red-400' : 'bg-red-100 text-red-600') : (darkMode ? 'bg-emerald-900/30 text-emerald-400' : 'bg-emerald-100 text-emerald-600')}`}>
-                    {hasIssues ? <AlertOctagon size={24}/> : <CheckCircle2 size={24}/>}
+                <div className="flex items-center gap-3">
+                    <div className={`p-3 rounded-xl ${hasIssues ? (darkMode ? 'bg-red-900/20 text-red-400' : 'bg-red-50 text-red-600') : (darkMode ? 'bg-orange-900/20 text-orange-400' : 'bg-orange-50 text-orange-600')}`}>
+                        {hasIssues ? <AlertOctagon size={24}/> : <CheckCircle2 size={24}/>}
+                    </div>
+                    <h4 className="text-lg font-bold">{hasIssues ? 'Atención' : 'Todo en orden'}</h4>
                 </div>
-                <div className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${hasIssues ? 'bg-red-200/50 text-red-700' : 'bg-emerald-200/50 text-emerald-700'}`}>
+                <div className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${hasIssues ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'}`}>
                     {hasIssues ? 'Atención' : 'Óptimo'}
                 </div>
             </div>
@@ -2236,13 +2317,12 @@ function AlertCard({ criticalCount, outOfStockCount, darkMode, onClick }) {
                      </>
                  ) : (
                      <>
-                        <h3 className={`text-2xl font-bold mb-1 ${darkMode ? 'text-white' : 'text-neutral-800'}`}>Todo en orden</h3>
                         <p className={`text-sm opacity-70 ${darkMode ? 'text-white' : 'text-neutral-800'}`}>Sin alertas de stock activas.</p>
                      </>
                  )}
             </div>
              {/* Elemento decorativo */}
-             <div className={`absolute -right-6 -bottom-6 opacity-10 transform rotate-12 group-hover:scale-110 transition-transform duration-500 ${hasIssues ? 'text-red-500' : 'text-emerald-500'}`}>
+             <div className={`absolute -right-6 -bottom-6 opacity-5 transform rotate-12 group-hover:scale-110 transition-transform duration-500 ${hasIssues ? 'text-red-500' : 'text-orange-500'}`}>
                 {hasIssues ? <AlertOctagon size={100}/> : <CheckCircle2 size={100}/>}
             </div>
         </div>

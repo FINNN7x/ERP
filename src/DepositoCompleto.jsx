@@ -541,23 +541,18 @@ const KanbanWidget = ({ darkMode }) => {
 
 const UsersWidget = ({ darkMode }) => {
     // Estado local de usuarios simulados
-    const [users, setUsers] = useState([
+    const [users] = useState([
         { id: 'AU', status: 'online', name: 'Admin' },
         { id: 'JP', status: 'online', name: 'Juan' },
         { id: 'MG', status: 'busy', name: 'Maria' },
         { id: 'CL', status: 'offline', name: 'Carlos' }
     ]);
 
-    const toggleStatus = (e, id) => {
-        e.stopPropagation();
-        setUsers(users.map(u => {
-            if (u.id === id) {
-                const nextStatus = u.status === 'online' ? 'busy' : u.status === 'busy' ? 'offline' : 'online';
-                return { ...u, status: nextStatus };
-            }
-            return u;
-        }));
-    };
+    // Ordenar usuarios: Online primero, luego Busy, luego Offline
+    const sortedUsers = [...users].sort((a, b) => {
+        const statusPriority = { 'online': 0, 'busy': 1, 'offline': 2 };
+        return statusPriority[a.status] - statusPriority[b.status];
+    });
 
     const onlineCount = users.filter(u => u.status === 'online').length;
 
@@ -577,12 +572,11 @@ const UsersWidget = ({ darkMode }) => {
             </div>
             
             <div className="flex -space-x-2 overflow-hidden py-2 pl-1 relative z-10">
-                {users.map((u, i) => (
+                {sortedUsers.map((u, i) => (
                     <div 
                         key={i} 
-                        onClick={(e) => toggleStatus(e, u.id)}
-                        className={`relative cursor-pointer hover:z-10 hover:scale-110 transition-transform`}
-                        title={`${u.name}: ${u.status}`}
+                        className={`relative group hover:z-10 hover:scale-110 transition-transform cursor-default`}
+                        title={`${u.name}: ${u.status === 'online' ? 'En línea' : (u.status === 'busy' ? 'Ocupado' : 'Desconectado')}`}
                     >
                         <div className={`inline-block h-8 w-8 rounded-full ring-2 flex items-center justify-center text-[10px] font-bold ${darkMode ? 'ring-neutral-800 bg-neutral-700' : 'ring-white bg-neutral-200'}`}>
                             {u.id}
@@ -593,8 +587,8 @@ const UsersWidget = ({ darkMode }) => {
                 <div className={`inline-block h-8 w-8 rounded-full ring-2 flex items-center justify-center text-[10px] font-bold ${darkMode ? 'ring-neutral-800 bg-neutral-900 text-neutral-400' : 'ring-white bg-neutral-100 text-neutral-500'}`}>+</div>
             </div>
             
-            <div className="mt-auto text-xs text-center opacity-60 relative z-10">
-                Click en avatar para cambiar estado
+            <div className="mt-auto text-xs opacity-60 relative z-10">
+                <p>Mostrando actividad reciente</p>
             </div>
 
             {/* Fondo Decorativo */}

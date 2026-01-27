@@ -2204,24 +2204,7 @@ function EstructuraDepositosView({ depositos, productos, onAddCategory, onAddRac
                             </div>
                             
                             <div className="absolute top-2 right-2 flex gap-1 z-30 opacity-0 group-hover:opacity-100 transition-opacity">
-                                {/* Botón Ver Dashboard Depósito */}
-                                <button 
-                                    onClick={(e) => { 
-                                        e.preventDefault(); e.stopPropagation(); 
-                                        // Llamamos a la prop onSelectRack pasando un objeto especial para dashboard
-                                        // Pero como onSelectRack espera rackData, y aqui estamos DENTRO de EstructuraDepositosView
-                                        // Debemos pasar esto hacia arriba.
-                                        // Como EstructuraDepositosView recibe onSelectRack, podemos usarlo con un flag.
-                                        // O mejor, añadimos una prop onOpenDashboard
-                                        
-                                        // FIX: Usamos onSelectRack con un formato especial que el padre entienda
-                                        onSelectRack({ depotId: depot.id, isDashboard: true });
-                                    }}
-                                    className="p-1.5 rounded-lg bg-white/90 hover:bg-white text-neutral-600 hover:text-blue-600 shadow-sm backdrop-blur-sm transition-colors"
-                                    title="Ver Dashboard del Depósito"
-                                >
-                                    <LayoutDashboard size={14}/>
-                                </button>
+
 
                                 {/* Botón Editar Depósito */}
                                 <button 
@@ -2927,7 +2910,7 @@ function InventarioView({ productos, depositos, getStockStatus, onNewProduct, on
             </div>
             {/* Apartado plegable (select) */}
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={`px-3 py-2 border rounded-lg focus:outline-none ${darkMode ? 'bg-neutral-800 border-neutral-700 text-white' : 'bg-white border-neutral-200 text-neutral-700'}`}>
-                <option value="ALL">Todos los estados</option><option value="NORMAL">Normal</option><option value="CRITICO">Stock Bajo</option><option value="SIN_STOCK">Sin Stock</option>
+                <option value="ALL">Todos los estados</option><option value="NORMAL">Normal</option><option value="CRITICO">Stock Bajo</option><option value="SIN_STOCK">Sin Stock</option><option value="PAUSED">Pausados</option>
             </select>
             
             {/* Botón Nuevo Producto (MOVIDO AQUÍ) */}

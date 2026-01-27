@@ -1382,6 +1382,72 @@ function BoxDetailModal({ isOpen, onClose, box, productsInBox, allProducts, onAs
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedProd, setSelectedProd] = useState(null);
 
+    // Estado local para simular sub-cajas (funcionalidad visual por ahora)
+    const [subCajas, setSubCajas] = useState([]);
+    const [showSubBoxInput, setShowSubBoxInput] = useState(false);
+    const [newSubBoxName, setNewSubBoxName] = useState('');
+    
+    // Estado local para manejo de cantidad en sub-cajas
+    const [selectedProductForQty, setSelectedProductForQty] = useState(null);
+    const [qtyToAdd, setQtyToAdd] = useState(1);
+    // Estado para gestionar la sub-caja seleccionada para agregar productos
+    const [selectedSubBox, setSelectedSubBox] = useState(null);
+    const [isProductSelectorForSubBoxOpen, setIsProductSelectorForSubBoxOpen] = useState(false);
+
+    const handleProductClick = (prod) => {
+        if (selectedProductForQty?.id === prod.id) {
+            setSelectedProductForQty(null); // Deseleccionar
+        } else {
+            setSelectedProductForQty(prod);
+            setQtyToAdd(1); // Resetear cantidad al seleccionar nuevo
+        }
+    };
+
+    const handleConfirmAdd = () => {
+        if (selectedProductForQty) {
+            handleAddProductToSubBox(selectedProductForQty);
+            setSelectedProductForQty(null); // Limpiar selección tras agregar
+        }
+    };
+
+    const handleAddSubBox = (e) => {
+        e.preventDefault();
+        if (newSubBoxName.trim()) {
+            setSubCajas([...subCajas, { id: Date.now(), nombre: newSubBoxName, items: [] }]);
+            setNewSubBoxName('');
+            setShowSubBoxInput(false);
+        }
+    };
+
+    const handleAddProductToSubBox = (prod) => {
+        if (!selectedSubBox) return;
+        const qty = parseInt(qtyToAdd) || 1;
+        
+        if (qty > prod.stock) {
+            alert(`Solo hay ${prod.stock} unidades disponibles.`);
+            return;
+        }
+
+        const updatedSubCajas = subCajas.map(sb => {
+            if (sb.id === selectedSubBox.id) {
+                const existingItem = sb.items?.find(i => i.id === prod.id);
+                let newItems;
+                if (existingItem) {
+                    newItems = sb.items.map(i => i.id === prod.id ? { ...i, stock: i.stock + qty } : i);
+                } else {
+                    newItems = [...(sb.items || []), { ...prod, stock: qty }];
+                }
+                return { ...sb, items: newItems };
+            }
+            return sb;
+        });
+        
+        setSubCajas(updatedSubCajas);
+        // Actualizar el seleccionado también
+        setSelectedSubBox(updatedSubCajas.find(sb => sb.id === selectedSubBox.id));
+        setIsProductSelectorForSubBoxOpen(false);
+    };
+
     // FIX: Filtrar productos disponibles con guardia para 'box'
     const availableProducts = useMemo(() => {
         if (!box) return []; // Retornar vacío si box es null
@@ -1397,46 +1463,201 @@ function BoxDetailModal({ isOpen, onClose, box, productsInBox, allProducts, onAs
 
     return (
         <>
-            <Modal isOpen={isOpen} onClose={onClose} title={`Contenido: ${box ? box.nombre : 'Caja'}`} darkMode={darkMode}>
+            <Modal isOpen={isOpen} onClose={onClose} title={`Contenido del Pallet: ${box ? box.nombre : 'Pallet'}`} darkMode={darkMode}>
                 <div className="space-y-6">
                     
-                    {/* Lista de productos en la caja */}
-                    <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
-                        {productsInBox.length === 0 ? (
-                            <div className="text-center py-8 text-neutral-400 border-2 border-dashed rounded-lg">
-                                <Box size={32} className="mx-auto mb-2 opacity-50"/>
-                                <p>Caja vacía</p>
-                            </div>
-                        ) : (
-                            <table className="w-full text-sm text-left">
-                                <thead className={`font-semibold border-b ${darkMode ? 'bg-neutral-800 text-neutral-400' : 'bg-neutral-50 text-neutral-600'}`}>
-                                    <tr>
-                                        <th className="px-4 py-2">Producto</th>
-                                        <th className="px-4 py-2 text-right">Cant.</th>
-                                    </tr>
-                                </thead>
-                                <tbody className={`divide-y ${darkMode ? 'divide-neutral-700' : 'divide-neutral-100'}`}>
-                                    {productsInBox.map(prod => (
-                                        <tr key={prod.id}>
-                                            <td className={`px-4 py-2 ${darkMode ? 'text-white' : 'text-neutral-800'}`}>
-                                                <p className="font-medium">{prod.nombre}</p>
-                                                <p className="text-xs text-neutral-500">{prod.categoria}</p>
-                                            </td>
-                                            <td className="px-4 py-2 text-right font-bold">{prod.stock}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                    {/* SECCIÓN CAJAS INTERNAS */}
+                    <div>
+                        <div className="flex justify-between items-center mb-3">
+                            <h5 className="font-bold text-sm uppercase tracking-wider text-neutral-500">Cajas en Pallet</h5>
+                            <button 
+                                onClick={() => setShowSubBoxInput(true)}
+                                className="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded hover:bg-orange-200 font-bold flex items-center gap-1"
+                            >
+                                <Box size={14}/> + Agregar Caja
+                            </button>
+                        </div>
+
+                        {showSubBoxInput && (
+                            <form onSubmit={handleAddSubBox} className="flex gap-2 mb-3 animate-in fade-in slide-in-from-top-2">
+                                <input 
+                                    autoFocus
+                                    type="text" 
+                                    placeholder="Nombre de la caja..." 
+                                    className={`flex-1 px-3 py-1.5 text-sm border rounded outline-none ${darkMode ? 'bg-neutral-900 border-neutral-700 text-white' : 'bg-white border-neutral-300'}`}
+                                    value={newSubBoxName}
+                                    onChange={e => setNewSubBoxName(e.target.value)}
+                                />
+                                <button type="submit" className="px-3 py-1.5 bg-orange-600 text-white rounded text-sm font-bold">Crear</button>
+                                <button type="button" onClick={() => setShowSubBoxInput(false)} className="p-1.5 text-neutral-500 hover:bg-neutral-100 rounded"><X size={16}/></button>
+                            </form>
                         )}
+
+                        <div className={`border rounded-xl overflow-hidden mb-6 ${darkMode ? 'border-neutral-700' : 'border-neutral-200'}`}>
+                            {subCajas.length === 0 ? (
+                                <div className="p-3 text-center text-xs text-neutral-500 bg-neutral-50 dark:bg-neutral-800/50 italic">
+                                    No hay cajas creadas en este pallet.
+                                </div>
+                            ) : (
+                                <div className="divide-y dark:divide-neutral-700 max-h-[150px] overflow-y-auto custom-scrollbar">
+                                    {subCajas.map(subBox => (
+                                        <div key={subBox.id} className="group">
+                                            <div 
+                                                className={`p-3 flex justify-between items-center transition-colors cursor-pointer ${darkMode ? 'border-b border-neutral-700' : 'border-b border-neutral-200'}`}
+                                                onClick={() => setSelectedSubBox(subBox)}
+                                            >
+                                                <div className="flex items-center gap-3">
+                                                    <Box size={16} className="text-orange-500"/>
+                                                    <div>
+                                                        <span className="font-medium text-sm block">{subBox.nombre}</span>
+                                                        <span className="text-[10px] text-neutral-400">{subBox.items?.length || 0} productos</span>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <button 
+                                                        onClick={(e) => { e.stopPropagation(); setSelectedSubBox(subBox); setIsProductSelectorForSubBoxOpen(true); }}
+                                                        className="opacity-0 group-hover:opacity-100 p-1 text-xs bg-orange-100 text-orange-700 rounded hover:bg-orange-200 transition-opacity"
+                                                    >
+                                                        + Producto
+                                                    </button>
+                                                    <ChevronRight size={16} className="text-neutral-300"/>
+                                                </div>
+                                            </div>
+                                            
+                                            {/* Desplegable simple de items si está seleccionado */}
+                                            {selectedSubBox?.id === subBox.id && subBox.items && subBox.items.length > 0 && (
+                                                <div className="bg-neutral-50 dark:bg-neutral-900/50 px-4 py-2 border-t dark:border-neutral-800 text-xs">
+                                                    {subBox.items.map((item, idx) => (
+                                                        <div key={idx} className="flex justify-between py-1 border-b border-dashed border-neutral-200 dark:border-neutral-800 last:border-0">
+                                                            <span className="text-neutral-600 dark:text-neutral-400">{item.nombre}</span>
+                                                            <span className="font-bold">x{item.stock}</span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     </div>
 
-                    {/* Botón Agregar a Caja */}
+                    {/* Modal Selector para SubCaja */}
+                    <Modal isOpen={isProductSelectorForSubBoxOpen} onClose={() => setIsProductSelectorForSubBoxOpen(false)} title={`Agregar a: ${selectedSubBox?.nombre}`} darkMode={darkMode}>
+                         <div className="flex flex-col h-[400px]">
+                             <div className="mb-4">
+                                 <input 
+                                     type="text" 
+                                     placeholder="Buscar producto..." 
+                                     className={`w-full px-3 py-2 border rounded-lg outline-none ${darkMode ? 'bg-neutral-800 border-neutral-700 text-white placeholder-neutral-500' : 'bg-white border-neutral-200'}`}
+                                     value={searchTerm}
+                                     onChange={e => setSearchTerm(e.target.value)}
+                                     autoFocus
+                                 />
+                             </div>
+
+                            <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2">
+                                {availableProducts.map(p => {
+                                    const isSelected = selectedProductForQty?.id === p.id;
+                                    return (
+                                        <div key={p.id} className="animate-in fade-in duration-200">
+                                            <div 
+                                                onClick={() => handleProductClick(p)}
+                                                className={`p-3 border rounded-lg cursor-pointer flex justify-between items-center transition-all ${
+                                                    isSelected 
+                                                        ? 'border-orange-500 bg-orange-50 dark:bg-orange-900/20 ring-1 ring-orange-500' 
+                                                        : (darkMode ? 'border-neutral-700 hover:bg-neutral-800 text-neutral-200' : 'border-neutral-200 hover:bg-neutral-50 text-neutral-800')
+                                                }`}
+                                            >
+                                                <div>
+                                                    <p className={`font-medium text-sm ${isSelected ? 'text-orange-700 dark:text-orange-400' : ''}`}>{p.nombre}</p>
+                                                    <p className={`text-xs ${darkMode ? 'text-neutral-400' : 'text-neutral-500'}`}>Stock libre: {p.stock}</p>
+                                                </div>
+                                                <div className={`p-1.5 rounded-full transition-colors ${isSelected ? 'bg-orange-500 text-white' : (darkMode ? 'bg-orange-900/30 text-orange-500' : 'bg-orange-100 text-orange-600')}`}>
+                                                    {isSelected ? <Check size={16}/> : <Plus size={16}/>}
+                                                </div>
+                                            </div>
+
+                                            {/* Panel de Cantidad Expandible */}
+                                            {isSelected && (
+                                                <div className={`mt-2 p-3 rounded-lg flex items-center gap-4 justify-end animate-in slide-in-from-top-2 ${darkMode ? 'bg-neutral-800/50' : 'bg-neutral-50'}`}>
+                                                    <span className={`text-xs font-bold uppercase ${darkMode ? 'text-neutral-400' : 'text-neutral-500'}`}>Cantidad:</span>
+                                                    <div className="flex items-center gap-2">
+                                                        <button onClick={(e) => {e.stopPropagation(); if(qtyToAdd > 1) setQtyToAdd(prev => prev - 1)}} className={`p-1 rounded ${darkMode ? 'hover:bg-neutral-700' : 'hover:bg-neutral-200'}`}><Minus size={14}/></button>
+                                                        <input 
+                                                            type="number" 
+                                                            min="1"
+                                                            max={p.stock}
+                                                            className={`w-12 text-center bg-transparent font-bold outline-none ${darkMode ? 'text-white' : 'text-neutral-900'}`}
+                                                            value={qtyToAdd}
+                                                            onChange={(e) => {e.stopPropagation(); setQtyToAdd(Number(e.target.value))}}
+                                                            onClick={(e) => e.stopPropagation()}
+                                                        />
+                                                        <button onClick={(e) => {e.stopPropagation(); if(qtyToAdd < p.stock) setQtyToAdd(prev => prev + 1)}} className={`p-1 rounded ${darkMode ? 'hover:bg-neutral-700' : 'hover:bg-neutral-200'}`}><Plus size={14}/></button>
+                                                    </div>
+                                                    <button 
+                                                        onClick={(e) => { e.stopPropagation(); handleConfirmAdd(); }}
+                                                        className="px-3 py-1.5 bg-orange-600 text-white text-xs font-bold rounded shadow-sm hover:bg-orange-700 active:scale-95 transition-all"
+                                                    >
+                                                        Confirmar
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                                {availableProducts.length === 0 && (
+                                    <div className={`text-center py-8 ${darkMode ? 'text-neutral-500' : 'text-neutral-400'}`}>
+                                        <p>No se encontraron productos disponibles</p>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="mt-4 flex justify-end pt-2 border-t dark:border-neutral-700">
+                                <button onClick={() => setIsProductSelectorForSubBoxOpen(false)} className={`px-4 py-2 text-sm border rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors ${darkMode ? 'border-neutral-600 text-neutral-300' : 'border-neutral-300 text-neutral-600'}`}>Cancelar</button>
+                            </div>
+                        </div>
+                    </Modal>
+
+                    {/* Lista de productos en el pallet (sueltos) */}
+                    <div>
+                        <h5 className="font-bold text-sm uppercase tracking-wider text-neutral-500 mb-2">Productos Sueltos</h5>
+                        <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
+                            {productsInBox.length === 0 ? (
+                                <div className="text-center py-8 text-neutral-400 border-2 border-dashed rounded-lg">
+                                    <PackageOpen size={32} className="mx-auto mb-2 opacity-50"/>
+                                    <p>Pallet vacío de productos sueltos</p>
+                                </div>
+                            ) : (
+                                <table className="w-full text-sm text-left">
+                                    <thead className={`font-semibold border-b ${darkMode ? 'bg-neutral-800 text-neutral-400' : 'bg-neutral-50 text-neutral-600'}`}>
+                                        <tr>
+                                            <th className="px-4 py-2">Producto</th>
+                                            <th className="px-4 py-2 text-right">Cant.</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className={`divide-y ${darkMode ? 'divide-neutral-700' : 'divide-neutral-100'}`}>
+                                        {productsInBox.map(prod => (
+                                            <tr key={prod.id}>
+                                                <td className={`px-4 py-2 ${darkMode ? 'text-white' : 'text-neutral-800'}`}>
+                                                    <p className="font-medium">{prod.nombre}</p>
+                                                    <p className="text-xs text-neutral-500">{prod.categoria}</p>
+                                                </td>
+                                                <td className="px-4 py-2 text-right font-bold">{prod.stock}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Botón Agregar a Pallet */}
                     <div className="flex justify-end pt-2 border-t dark:border-neutral-700">
                         <button 
                             onClick={() => setIsSelectorOpen(true)}
                             className="flex items-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 font-medium text-sm"
                         >
-                            <Plus size={16}/> Agregar Producto a Caja
+                            <Plus size={16}/> Agregar Producto Suelto
                         </button>
                     </div>
                 </div>
@@ -2915,25 +3136,25 @@ function RackDetailView({ rackData, currentRackProducts, allProducts, depositos,
                         {/* Header de la sección */}
                         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
                             <h4 className={`text-lg font-bold flex items-center gap-2 ${darkMode ? 'text-neutral-200' : 'text-neutral-800'}`}>
-                                <Package className="text-orange-500"/> Contenido del Rack
+                                <Layers className="text-orange-500"/> Pallets en Rack
                             </h4>
                             <div className="flex gap-2 w-full sm:w-auto">
                                 <button onClick={() => setIsBoxCreatorOpen(true)} className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 border rounded-lg transition-colors ${darkMode ? 'border-neutral-600 text-neutral-300 hover:bg-neutral-800' : 'border-neutral-300 text-neutral-700 hover:bg-neutral-50'}`}>
-                                    <Box size={16}/> Agregar Caja
+                                    <Layers size={16}/> Agregar Pallet
                                 </button>
                                 <button onClick={() => setIsSelectorOpen(true)} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-orange-600 text-white text-sm font-medium rounded-lg hover:bg-orange-700 transition-all shadow-md shadow-orange-900/20">
-                                    <Plus size={16}/> Asignar Producto
+                                    <Plus size={16}/> Asignar Producto (Suelto)
                                 </button>
                             </div>
                         </div>
 
-                        {/* SECCIÓN CAJAS */}
+                        {/* SECCIÓN PALLETS (Antes Cajas) */}
                         {boxes.length > 0 && (
                             <div className="mb-8">
-                                <h5 className="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-3 ml-1">Cajas ({boxes.length})</h5>
+                                <h5 className="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-3 ml-1">Pallets ({boxes.length})</h5>
                                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                                     {boxes.map(box => {
-                                        // Contar productos en esta caja
+                                        // Contar productos en este pallet
                                         const itemsInBox = allProducts.filter(p => p.cajaId === box.id).length;
                                         return (
                                             <div 
@@ -2942,13 +3163,13 @@ function RackDetailView({ rackData, currentRackProducts, allProducts, depositos,
                                                 className={`p-3 rounded-xl border cursor-pointer transition-all hover:shadow-md group relative ${darkMode ? 'bg-neutral-900 border-neutral-700 hover:bg-neutral-800' : 'bg-orange-50 border-orange-100 hover:bg-white hover:border-orange-200'}`}
                                             >
                                                 <div className="flex justify-between items-start mb-2 relative z-10">
-                                                    <Box className="text-orange-500" size={20}/>
+                                                    <Layers className="text-orange-500" size={20}/>
                                                     {itemsInBox > 0 && <span className="text-[10px] bg-orange-200 text-orange-800 px-1.5 rounded-full font-bold">{itemsInBox}</span>}
                                                 </div>
                                                 <p className={`font-bold text-sm truncate relative z-10 ${darkMode ? 'text-white' : 'text-neutral-800'}`}>{box.nombre}</p>
-                                                <p className="text-[10px] text-neutral-400 relative z-10">Creada: {new Date(box.fechaCreacion).toLocaleDateString()}</p>
+                                                <p className="text-[10px] text-neutral-400 relative z-10">Creado: {new Date(box.fechaCreacion).toLocaleDateString()}</p>
                                                 
-                                                {/* Botones de Edición y Eliminación (Solo visibles en hover, encima de la capa de abrir) */}
+                                                {/* Botones de Edición y Eliminación */}
                                                 <div className="absolute top-2 right-2 flex gap-1 z-30 opacity-0 group-hover:opacity-100 transition-opacity">
                                                     <button 
                                                         onClick={(e) => { e.stopPropagation(); setBoxToEdit(box); setEditBoxName(box.nombre); }}
@@ -2958,17 +3179,17 @@ function RackDetailView({ rackData, currentRackProducts, allProducts, depositos,
                                                         <Edit2 size={12}/>
                                                     </button>
                                                     <button 
-                                                        onClick={(e) => { e.stopPropagation(); if(window.confirm('¿Eliminar caja y vaciar contenido?')) onDeleteBox(rackData.depotName, rackData.catName, rackData.rackName, box.id); }}
+                                                        onClick={(e) => { e.stopPropagation(); if(window.confirm('¿Eliminar pallet y vaciar contenido?')) onDeleteBox(rackData.depotName, rackData.catName, rackData.rackName, box.id); }}
                                                         className="p-1.5 rounded-lg bg-white/90 hover:bg-white text-neutral-600 hover:text-red-600 shadow-sm backdrop-blur-sm transition-colors"
-                                                        title="Eliminar caja"
+                                                        title="Eliminar pallet"
                                                     >
                                                         <Trash2 size={12}/>
                                                     </button>
                                                 </div>
 
-                                                {/* Icono de abrir al hover (Fondo oscuro) */}
+                                                {/* Icono de abrir al hover */}
                                                 <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-[1px] z-20 pointer-events-none">
-                                                    <span className="text-white text-xs font-bold flex items-center gap-1"><PackageOpen size={16}/> Abrir</span>
+                                                    <span className="text-white text-xs font-bold flex items-center gap-1"><Eye size={16}/> Ver Detalles</span>
                                                 </div>
                                             </div>
                                         );
@@ -3014,21 +3235,21 @@ function RackDetailView({ rackData, currentRackProducts, allProducts, depositos,
             </div>
         </div>
 
-            {/* MODAL CREAR CAJA */}
-            <Modal isOpen={isBoxCreatorOpen} onClose={() => setIsBoxCreatorOpen(false)} title="Nueva Caja" darkMode={darkMode}>
+            {/* MODAL CREAR PALLET */}
+            <Modal isOpen={isBoxCreatorOpen} onClose={() => setIsBoxCreatorOpen(false)} title="Nuevo Pallet" darkMode={darkMode}>
                 <form onSubmit={handleCreateBox} className="space-y-4">
                     <div>
-                        <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-neutral-300' : 'text-neutral-700'}`}>Nombre / Código de Caja</label>
-                        <input autoFocus required type="text" placeholder="Ej: Caja Herramientas #1" className={`w-full px-4 py-2 border rounded-lg outline-none ${darkMode ? 'bg-neutral-800 border-neutral-600 text-white' : 'bg-white border-neutral-300'}`} value={newBoxName} onChange={e => setNewBoxName(e.target.value)} />
+                        <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-neutral-300' : 'text-neutral-700'}`}>Nombre / Código de Pallet</label>
+                        <input autoFocus required type="text" placeholder="Ej: Pallet #123" className={`w-full px-4 py-2 border rounded-lg outline-none ${darkMode ? 'bg-neutral-800 border-neutral-600 text-white' : 'bg-white border-neutral-300'}`} value={newBoxName} onChange={e => setNewBoxName(e.target.value)} />
                     </div>
                     <div className="flex justify-end gap-2 pt-2">
                         <button type="button" onClick={() => setIsBoxCreatorOpen(false)} className="px-4 py-2 border rounded-lg text-sm">Cancelar</button>
-                        <button type="submit" className="px-4 py-2 bg-orange-600 text-white rounded-lg text-sm font-bold">Crear Caja</button>
+                        <button type="submit" className="px-4 py-2 bg-orange-600 text-white rounded-lg text-sm font-bold">Crear Pallet</button>
                     </div>
                 </form>
             </Modal>
 
-            {/* MODAL DETALLE DE CAJA (POPUP) */}
+            {/* MODAL DETALLE DE PALLET (POPUP) */}
             <BoxDetailModal 
                 isOpen={!!selectedBox}
                 onClose={() => setSelectedBox(null)}
@@ -3076,8 +3297,8 @@ function RackDetailView({ rackData, currentRackProducts, allProducts, depositos,
                 </div>
             </Modal>
 
-            {/* MODAL EDITAR CAJA */}
-            <Modal isOpen={!!boxToEdit} onClose={() => setBoxToEdit(null)} title="Editar Caja" darkMode={darkMode}>
+            {/* MODAL EDITAR PALLET */}
+            <Modal isOpen={!!boxToEdit} onClose={() => setBoxToEdit(null)} title="Editar Pallet" darkMode={darkMode}>
                 <form onSubmit={handleEditBoxSubmit} className="space-y-4">
                     <div>
                         <label className={`block text-sm font-medium mb-1 ${darkMode ? 'text-neutral-300' : 'text-neutral-700'}`}>Nuevo Nombre</label>
